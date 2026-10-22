@@ -34,7 +34,8 @@
           "backgroundColor": "#0C0A09",
           "imageWidth": 220
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true

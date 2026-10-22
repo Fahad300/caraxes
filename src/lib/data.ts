@@ -18,7 +18,7 @@ export function useFoodLogs(dateKey: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('food_logs')
-        .select('id, label, protein_g, logged_at')
+        .select('id, label, protein_g, kcal, logged_at')
         .eq('logged_on', dateKey)
         .order('logged_at', { ascending: true });
       if (error) throw error;
@@ -30,15 +30,67 @@ export function useFoodLogs(dateKey: string) {
 export function useAddFoodLog() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { proteinG: number; label: string }) => {
+    mutationFn: async (input: { proteinG: number; kcal?: number | null; label: string }) => {
       const { error } = await supabase.from('food_logs').insert({
         logged_on: todayKey(),
         label: input.label,
         protein_g: input.proteinG,
+        kcal: input.kcal ?? null,
       });
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['foodLogs'] }),
+  });
+}
+
+export function useRemoveFoodLog() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('food_logs').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['foodLogs'] }),
+  });
+}
+
+// ------------------------------------------------------------------- water
+export function useWaterLogs(dateKey: string) {
+  return useQuery({
+    queryKey: ['waterLogs', dateKey],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('water_logs')
+        .select('id, amount_ml, logged_at')
+        .eq('logged_on', dateKey)
+        .order('logged_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useAddWater() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (amountMl: number) => {
+      const { error } = await supabase
+        .from('water_logs')
+        .insert({ logged_on: todayKey(), amount_ml: amountMl });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['waterLogs'] }),
+  });
+}
+
+export function useRemoveWater() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('water_logs').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['waterLogs'] }),
   });
 }
 
@@ -49,7 +101,7 @@ export function useSupplements() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('supplements')
-        .select('id, name, dose, timing, protein_g')
+        .select('id, name, dose, timing, protein_g, sort_order')
         .eq('is_active', true)
         .order('sort_order', { ascending: true });
       if (error) throw error;
@@ -94,6 +146,35 @@ export function useToggleSupplement() {
   });
 }
 
+export function useAddSupplement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { name: string; dose: string | null; timing: string | null; sortOrder: number }) => {
+      const { error } = await supabase.from('supplements').insert({
+        name: input.name.trim(),
+        dose: input.dose,
+        timing: input.timing,
+        sort_order: input.sortOrder,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['supplements'] }),
+  });
+}
+
+// Removing a supplement archives it: it leaves the checklist, but past
+// "taken" history stays.
+export function useArchiveSupplement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('supplements').update({ is_active: false }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['supplements'] }),
+  });
+}
+
 // ------------------------------------------------------------------ weight
 export function useWeights(limit = 60) {
   return useQuery({
@@ -126,8 +207,27 @@ export function useLogWeight() {
         );
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['weights'] }),
+    onSuccess: () => invalidateWeight(queryClient),
   });
+}
+
+export function useDeleteWeight() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('weight_entries').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => invalidateWeight(queryClient),
+  });
+}
+
+// The history list and "latest weight" (home, profile) are separate queries.
+function invalidateWeight(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['weights'] }),
+    queryClient.invalidateQueries({ queryKey: ['latestWeight'] }),
+  ]);
 }
 
 // ----------------------------------------------------------------- workout

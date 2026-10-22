@@ -247,6 +247,18 @@ export type Database = {
           protein_target_low_g: number;
           seeded_at: string | null;
           water_target_ml: number;
+          sex: string | null;
+          date_of_birth: string | null;
+          height_cm: number | null;
+          goal_type: string | null;
+          target_weight_kg: number | null;
+          target_date: string | null;
+          activity_level: string | null;
+          session_minutes: number;
+          calorie_target: number | null;
+          week_start: number;
+          default_rest_seconds: number;
+          onboarded_at: string | null;
         };
         Insert: {
           created_at?: string;
@@ -256,6 +268,18 @@ export type Database = {
           protein_target_low_g?: number;
           seeded_at?: string | null;
           water_target_ml?: number;
+          sex?: string | null;
+          date_of_birth?: string | null;
+          height_cm?: number | null;
+          goal_type?: string | null;
+          target_weight_kg?: number | null;
+          target_date?: string | null;
+          activity_level?: string | null;
+          session_minutes?: number;
+          calorie_target?: number | null;
+          week_start?: number;
+          default_rest_seconds?: number;
+          onboarded_at?: string | null;
         };
         Update: {
           created_at?: string;
@@ -265,6 +289,18 @@ export type Database = {
           protein_target_low_g?: number;
           seeded_at?: string | null;
           water_target_ml?: number;
+          sex?: string | null;
+          date_of_birth?: string | null;
+          height_cm?: number | null;
+          goal_type?: string | null;
+          target_weight_kg?: number | null;
+          target_date?: string | null;
+          activity_level?: string | null;
+          session_minutes?: number;
+          calorie_target?: number | null;
+          week_start?: number;
+          default_rest_seconds?: number;
+          onboarded_at?: string | null;
         };
         Relationships: [];
       };
@@ -594,6 +630,11 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      delete_my_account: { Args: never; Returns: undefined };
+      complete_onboarding: {
+        Args: { p: Json; seed: Json; weight_date: string; weight_kg: number };
+        Returns: undefined;
+      };
       seed_default_data: { Args: { payload: Json }; Returns: undefined };
       show_limit: { Args: never; Returns: number };
       show_trgm: { Args: { ''?: string }; Returns: string[] };

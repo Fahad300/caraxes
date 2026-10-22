@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 
 import { brand, functional } from '../../lib/theme';
 
-export default function RoutineLayout() {
+export default function MealsLayout() {
   return (
     <Stack
       screenOptions={{
@@ -13,9 +13,8 @@ export default function RoutineLayout() {
         contentStyle: { backgroundColor: functional.background },
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Routine' }} />
-      <Stack.Screen name="[dayId]" options={{ title: 'Edit day' }} />
-      <Stack.Screen name="pick-exercise" options={{ title: 'Choose exercise', presentation: 'modal' }} />
+      <Stack.Screen name="index" options={{ title: 'Meals' }} />
+      <Stack.Screen name="foods" options={{ title: 'Log a saved food' }} />
     </Stack>
   );
 }

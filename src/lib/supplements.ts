@@ -1,4 +1,6 @@
-// Fixed 5-item supplement stack (PRD Section 6.5). Not user-editable in v1.
+// Default 5-item supplement stack (PRD Section 6.5), copied into each account
+// when onboarding finishes. After that the list lives in the database and is
+// edited on the Supplements screen.
 
 export interface Supplement {
   name: string;

@@ -8,11 +8,12 @@ interface Props {
   onPress: () => void;
 }
 
+// A compact single-choice pill; render several in a wrapping row.
 export function Chip({ label, selected, onPress }: Props) {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole="radio"
+      accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
       style={[styles.chip, selected && styles.selected]}
     >
@@ -23,8 +24,8 @@ export function Chip({ label, selected, onPress }: Props) {
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 40,
-    paddingHorizontal: spacing.md,
+    minHeight: 44,
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',

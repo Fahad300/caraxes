@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
 import { Logo } from '../components/Logo';
+import { TestModeButton } from '../components/TestModeButton';
 import { TextField } from '../components/TextField';
 import { supabase } from '../lib/supabase';
 import { brand, dangerText, functional, spacing } from '../lib/theme';
@@ -164,6 +165,8 @@ export default function SignIn() {
             <Text style={styles.switchLink}>{isSignUp ? 'Sign in' : 'Create an account'}</Text>
           </Text>
         </Pressable>
+
+        <TestModeButton />
       </ScrollView>
     </KeyboardAvoidingView>
   );

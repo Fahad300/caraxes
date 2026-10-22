@@ -12,7 +12,7 @@ const WEEKDAY_BY_KEY = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5 } as const;
 // The app's fixed program and supplement stack, in the shape the
 // seed_default_data() SQL function expects. Day names are the program day
 // labels, which is also how logged sessions are matched back to a day.
-function buildSeedPayload(): Json {
+export function buildSeedPayload(): Json {
   return {
     routine: {
       name: 'Upper / Lower split',

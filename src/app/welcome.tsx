@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
 import { Logo } from '../components/Logo';
+import { TestModeButton } from '../components/TestModeButton';
 import { brand, functional, spacing } from '../lib/theme';
 
 export default function Welcome() {
@@ -32,6 +33,7 @@ export default function Welcome() {
           onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'sign-up' } })}
         />
         <Button label="Sign in" variant="secondary" onPress={() => router.push('/sign-in')} />
+        <TestModeButton />
       </View>
     </View>
   );

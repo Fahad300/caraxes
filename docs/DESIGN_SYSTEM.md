@@ -83,6 +83,62 @@ animation, no loading spinner choreography. Consistent with "no decorative
 motion" from the functional system below — the brand should feel exactly as
 unshowy as the utility it wraps.
 
+### Brand screens (welcome, sign-in, onboarding)
+
+**Always dark**, whatever the system theme. Neutral surfaces reuse the
+functional dark tokens (elevated, border, text, text-dim, text-faint) — no
+extra neutrals are introduced for brand screens.
+
+- **Primary CTA:** `--brand-red`; pressed `--brand-red-deep`.
+- **Selected** (option cards, chips): `--brand-red-deep` fill and a
+  `--brand-red` border. The border is the same width selected or not, and only
+  its color changes, so nothing shifts.
+- **`--brand-red-bright`** appears in exactly one place: the active segment of
+  the step progress indicator. It is never a fill anywhere else.
+- Icons: Ionicons, outline variants only — one family across the whole app.
+- Numbers are always tabular figures.
+
+### Onboarding motion
+
+The "no decorative motion" rule below governs the functional UI. Brand screens
+get the following, and nothing else. All of it is state-driven except the two
+one-shot moments.
+
+**Allowed**
+- Direction-aware step transition (forward slides in, back reverses)
+- Progress indicator fill
+- Selection (card or chip select / deselect)
+- Target-date field reveal and collapse
+- Validation error
+- Submit: pending → done
+- Press feedback
+- One-shot: the welcome entrance (once per launch)
+- One-shot: a count-up on the first reveal of the Targets step
+
+**Banned:** loops, parallax, confetti, ambient or background motion, and
+staggered entrances on every step.
+
+**Durations** (`src/lib/motion.ts`)
+
+| Token | ms | Used for |
+|---|---|---|
+| fast | 150 | color changes, selection, press release |
+| base | 220 | reveal / collapse, progress fill |
+| slow | 320 | step transition |
+| entrance | ≤400 | welcome entrance (ceiling) |
+| countUp | ≤600 | Targets count-up (ceiling) |
+
+Press and selection use critically damped springs with overshoot clamped:
+pressed controls settle to 0.97 scale in about 150 ms and never visibly
+overshoot.
+
+**Reduce Motion** (system setting): translate and scale animations are off and
+the one-shot moments are skipped (the count-up shows its final value at once);
+color and opacity changes are instant or 100 ms at most.
+
+**Haptics** (`src/lib/haptics.ts`): selection when a choice changes, a light tap
+on buttons, success / error on submit. Fire-and-forget; never required.
+
 ---
 
 ## 2. Functional UI (in-session screens)
@@ -176,7 +232,8 @@ without adding a runtime dependency.
 - Layout scales live in `lib/theme.ts` (`spacing`, `radius`) and come from
   the values the screens already use.
 - No decorative motion — only state-driven transitions (rest banner
-  slide-up, button press feedback)
+  slide-up, button press feedback). Brand screens have their own list under
+  "Onboarding motion" in section 1.
 
 ### Interaction patterns to preserve
 - "Complete set →" button — the app counts sets, not the user

@@ -5,7 +5,7 @@ import { brand, functional, radius, spacing } from '../lib/theme';
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   loading?: boolean;
   disabled?: boolean;
 };
@@ -23,7 +23,7 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        variant === 'primary' ? styles.primary : styles.secondary,
+        variant === 'primary' ? styles.primary : variant === 'danger' ? styles.danger : styles.secondary,
         pressed && styles.pressed,
         disabled && !loading && styles.disabled,
       ]}
@@ -46,6 +46,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primary: { backgroundColor: brand.red },
+  danger: { backgroundColor: '#B91C1C' },
   secondary: { borderWidth: 1, borderColor: functional.border, backgroundColor: 'transparent' },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },

@@ -47,7 +47,7 @@ export function Stepper({ label, value, onChange, min, max, step = 1, format }: 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { color: functional.textDim, fontSize: 14, fontWeight: '600' },
+  label: { color: functional.textDim, fontSize: 15, fontWeight: '600', flex: 1 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   button: {
     width: 44,
@@ -55,14 +55,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: functional.background,
+    backgroundColor: functional.elevated,
     borderWidth: 1,
     borderColor: functional.border,
   },
   disabled: { opacity: 0.35 },
   buttonText: { color: functional.text, fontSize: 20, fontWeight: '700' },
   value: {
-    minWidth: 56,
+    minWidth: 64,
     textAlign: 'center',
     color: functional.text,
     fontSize: 16,
