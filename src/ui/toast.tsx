@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { Icon } from './icons'
 
 interface Toast {
   id: number
@@ -22,10 +23,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`animate-rise rounded-full px-4 py-2 text-sm font-semibold shadow-lg ${
-              t.tone === 'xp' ? 'bg-gradient-to-r from-blood to-ember text-white' : t.tone === 'error' ? 'bg-blood text-white' : 'bg-ash text-bone'
+            className={`animate-pop flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold shadow-2xl ${
+              t.tone === 'xp' ? 'btn-fire text-white' : t.tone === 'error' ? 'bg-blood text-white' : 'panel text-bone'
             }`}
           >
+            {t.tone === 'xp' && <Icon name="flame" size={16} />}
             {t.text}
           </div>
         ))}

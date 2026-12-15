@@ -19,12 +19,12 @@ export const dietRewards: RewardSource = {
   },
   streaks: [{ id: 'protein', name: 'Protein flame', compute: proteinStreak }],
   achievements: [
-    { id: 'first-feast', name: 'First Feast', description: 'Log your first meal', icon: '🍖', earned: (log) => log.of('diet.meal')[0]?.day },
+    { id: 'first-feast', name: 'First Feast', description: 'Log your first meal', icon: 'feast', earned: (log) => log.of('diet.meal')[0]?.day },
     {
       id: 'protein-week',
       name: 'Fed Like a Dragon',
       description: 'Hit protein 7 days in a row',
-      icon: '🥩',
+      icon: 'flame',
       earned: (log) => {
         const days = [...totalsByDay(log).keys()].sort()
         return days.find((d) => proteinStreak(log, d) >= 7)
@@ -34,7 +34,7 @@ export const dietRewards: RewardSource = {
       id: 'scribe',
       name: 'Keeper of the Larder',
       description: 'Log meals on 30 different days',
-      icon: '📜',
+      icon: 'scroll',
       earned: (log) => [...totalsByDay(log).keys()].sort()[29],
     },
   ],

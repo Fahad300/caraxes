@@ -44,7 +44,7 @@ export function WeightChart({ points }: { points: Point[] }) {
       >
         {[lo, hi].map((v) => (
           <g key={v}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#33252a" strokeWidth={1} />
+            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="rgb(255 255 255 / 0.07)" strokeWidth={1} />
             <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize={10} fill="#a8979a">
               {v}
             </text>
@@ -56,18 +56,25 @@ export function WeightChart({ points }: { points: Point[] }) {
         <text x={W - pad.r} y={H - 6} fontSize={10} fill="#a8979a" textAnchor="end">
           {formatDay(points.at(-1)!.day, { day: 'numeric', month: 'short' })}
         </text>
-        <path d={path} fill="none" stroke="#ff6a2b" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={x(points.length - 1)} cy={y(points.at(-1)!.kg)} r={4} fill="#ff6a2b" stroke="#161012" strokeWidth={2} />
+        <defs>
+          <linearGradient id="wfill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#e0243c" stopOpacity={0.35} />
+            <stop offset="1" stopColor="#e0243c" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <path d={`${path}L${x(points.length - 1)},${H - pad.b}L${x(0)},${H - pad.b}Z`} fill="url(#wfill)" />
+        <path d={path} fill="none" stroke="#ff5a36" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 4px rgb(255 90 54 / 0.6))' }} />
+        <circle cx={x(points.length - 1)} cy={y(points.at(-1)!.kg)} r={4} fill="#ff5a36" stroke="#141012" strokeWidth={2} />
         {a && (
           <g>
             <line x1={x(active!)} x2={x(active!)} y1={pad.t} y2={H - pad.b} stroke="#a8979a" strokeWidth={1} strokeDasharray="2 3" />
-            <circle cx={x(active!)} cy={y(a.kg)} r={4.5} fill="#ff6a2b" stroke="#161012" strokeWidth={2} />
+            <circle cx={x(active!)} cy={y(a.kg)} r={4.5} fill="#ff5a36" stroke="#141012" strokeWidth={2} />
           </g>
         )}
       </svg>
       {a && (
         <figcaption
-          className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg border border-ash bg-cinder px-2 py-1 text-xs whitespace-nowrap shadow"
+          className="panel pointer-events-none absolute top-0 -translate-x-1/2 rounded-full px-2.5 py-1 text-xs whitespace-nowrap"
           style={{ left: `${Math.min(85, Math.max(15, (x(active!) / W) * 100))}%` }}
         >
           <b className="text-bone">{a.kg} kg</b> <span className="text-smoke">· {formatDay(a.day, { day: 'numeric', month: 'short' })}</span>

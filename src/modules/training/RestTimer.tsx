@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Icon } from '../../ui/icons'
+import { Ring } from '../../ui/kit'
 
 /** Counts down from `seconds`; restarts whenever `startedAt` changes. */
 export function RestTimer({ startedAt, seconds, onDone }: { startedAt: number; seconds: number; onDone: () => void }) {
@@ -18,19 +20,22 @@ export function RestTimer({ startedAt, seconds, onDone }: { startedAt: number; s
   const m = Math.floor(left / 60)
   const s = String(left % 60).padStart(2, '0')
   return (
-    <div className="fixed inset-x-0 bottom-20 z-40 mx-auto flex max-w-xl justify-center px-4">
+    <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-xl justify-center px-4">
       <button
         type="button"
         onClick={onDone}
-        className={`animate-rise flex w-full items-center justify-between rounded-2xl border px-4 py-3 shadow-xl ${
-          left === 0 ? 'border-moss bg-moss/20 text-moss' : 'border-ember/50 bg-cinder text-bone'
-        }`}
+        className={`panel animate-pop flex w-full items-center gap-4 rounded-[22px] px-4 py-3 ${left === 0 ? 'border-moss/50' : 'panel-hot'}`}
       >
-        <span className="text-sm text-smoke">{left === 0 ? 'Rest done. Next set.' : 'Resting'}</span>
-        <span className="font-display text-2xl font-semibold tabular-nums">
+        <Ring value={seconds - left} max={seconds} size={54} stroke={5} tone={left === 0 ? 'moss' : 'ember'}>
+          <Icon name={left === 0 ? 'check' : 'timer'} size={20} className={left === 0 ? 'text-moss' : 'text-flame'} />
+        </Ring>
+        <span className="flex-1 text-left">
+          <span className="block text-[10px] font-bold tracking-[0.14em] text-smoke uppercase">{left === 0 ? 'Rest done' : 'Resting'}</span>
+          <span className="block text-sm text-bone">{left === 0 ? 'Next set. Go.' : 'Tap to hide'}</span>
+        </span>
+        <span className="text-4xl font-extrabold tabular-nums">
           {m}:{s}
         </span>
-        <span className="text-xs text-smoke">tap to hide</span>
       </button>
     </div>
   )

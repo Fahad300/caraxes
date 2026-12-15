@@ -7,7 +7,7 @@ import { BodyTodayCard } from './TodayCard'
 export const bodyModule: AppModule = {
   id: 'body',
   title: 'Body',
-  icon: '⚖️',
+  icon: 'scale',
   path: '/body',
   Page: BodyPage,
   TodayCard: BodyTodayCard,
@@ -17,5 +17,5 @@ export const bodyModule: AppModule = {
       .of('body.weight')
       .filter((e) => e.day === day)
       .slice(-1)
-      .map((e) => ({ id: e.id, at: e.ts, icon: '⚖️', title: 'Weighed in', detail: `${e.payload.kg} kg` })),
+      .map((e) => ({ id: e.id, at: e.ts, icon: 'scale', title: 'Weighed in', detail: `${e.payload.kg} kg` })),
 }

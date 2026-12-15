@@ -5,7 +5,7 @@ import { LairPage } from './LairPage'
 export const rewardsModule: AppModule = {
   id: 'rewards',
   title: 'Lair',
-  icon: '🐉',
+  icon: 'wyrm',
   path: '/lair',
   Page: LairPage,
 }

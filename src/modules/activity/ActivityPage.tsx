@@ -3,7 +3,9 @@ import { getLocal, setLocal } from '../../core/db'
 import { dayKey, formatDay } from '../../core/dates'
 import { record, remove } from '../../core/log'
 import { useLog } from '../../core/useLog'
-import { Button, Card, Empty, NumberField, Page } from '../../ui/kit'
+import { Embers } from '../../ui/Embers'
+import { Icon } from '../../ui/icons'
+import { Button, Card, Empty, IconButton, NumberField, Page } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { Elapsed } from '../training/SessionClock'
 import { activityXp, kind, KINDS } from './kinds'
@@ -73,45 +75,48 @@ export function ActivityPage() {
   return (
     <Page title="Play" subtitle={`${cardioMin} min of cardio sport in the last 7 days`}>
       {running ? (
-        <Card title={`${kind(running.kind).icon} ${kind(running.kind).name}`} className="border-ember/50">
-          <p className="text-sm text-smoke">Started {timeOf(running.startedAt)}</p>
-          <div className="my-3 text-center font-display text-5xl font-semibold">
+        <section className="panel panel-hot animate-rise relative overflow-hidden rounded-[26px] p-5 text-center">
+          <Embers count={16} />
+          <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-full bg-gradient-to-b from-crimson/40 to-blood/10 text-flame ring-1 ring-crimson/50">
+            <Icon name={kind(running.kind).icon} size={30} />
+          </div>
+          <h2 className="relative mt-2 font-display text-xl font-bold metal-text">{kind(running.kind).name}</h2>
+          <p className="relative text-xs text-smoke">Started {timeOf(running.startedAt)}</p>
+          <div className="relative my-4 text-6xl font-extrabold tracking-tight">
             <Elapsed since={running.startedAt} />
           </div>
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <Button variant="quiet" onClick={cancel}>
               Discard
             </Button>
-            <Button className="py-3 text-lg" onClick={stop}>
+            <Button className="text-lg" icon="stop" onClick={stop}>
               Stop and save
             </Button>
           </div>
-        </Card>
+        </section>
       ) : (
-        <Card title="What are you playing?">
+        <Card title="What are you playing?" icon="racket">
           <div className="grid grid-cols-4 gap-2">
             {KINDS.map((k) => (
               <button
                 key={k.id}
                 type="button"
                 onClick={() => setPicked(k.id)}
-                className={`flex min-h-16 flex-col items-center justify-center rounded-xl text-xs font-semibold ${
-                  picked === k.id ? 'bg-ember/20 text-bone ring-2 ring-ember' : 'bg-cinder text-smoke'
+                className={`flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-[11px] font-bold transition ${
+                  picked === k.id ? 'bg-gradient-to-b from-crimson/35 to-blood/10 text-bone ring-1 ring-ember' : 'bg-black/30 text-smoke'
                 }`}
               >
-                <span className="text-2xl" aria-hidden>
-                  {k.icon}
-                </span>
+                <Icon name={k.icon} size={24} className={picked === k.id ? 'text-flame' : ''} />
                 {k.name}
               </button>
             ))}
           </div>
           {!kind(picked).cardio && <p className="mt-2 text-xs text-gold/80">Social game: fun, but it doesn't count as cardio.</p>}
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button className="py-3" onClick={start}>
-              Start timer
+            <Button icon="play" onClick={start}>
+              Start
             </Button>
-            <Button variant="ghost" onClick={() => setManual((v) => !v)}>
+            <Button variant="ghost" icon="timer" onClick={() => setManual((v) => !v)}>
               Log past
             </Button>
           </div>
@@ -123,7 +128,7 @@ export function ActivityPage() {
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-ash bg-cinder px-3 text-bone outline-none"
+                  className="h-12 w-full rounded-2xl border border-white/8 bg-black/35 px-4 text-bone outline-none"
                 />
               </label>
               <NumberField label="Minutes" value={minutes} onChange={setMinutes} step={5} />
@@ -135,23 +140,24 @@ export function ActivityPage() {
         </Card>
       )}
 
-      <Card title="Recent">
+      <Card title="Recent" icon="list">
         {recent.length === 0 ? (
           <Empty>No activities yet. Padel, a swim or a walk all count.</Empty>
         ) : (
-          <ul className="divide-y divide-ash">
+          <ul className="divide-y divide-white/5">
             {recent.map((s) => (
-              <li key={s.id} className="flex items-center justify-between py-2 text-sm">
-                <span>
-                  {kind(s.payload.kind).icon} <b>{kind(s.payload.kind).name}</b>
-                  <span className="text-smoke">
-                    {' '}
-                    · {formatDay(s.day, { weekday: 'short', day: 'numeric' })} {timeOf(s.payload.startedAt)} · {s.payload.durationMin} min
+              <li key={s.id} className="flex items-center gap-3 py-2 text-sm">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black/35 text-flame ring-1 ring-white/8">
+                  <Icon name={kind(s.payload.kind).icon} size={18} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <b>{kind(s.payload.kind).name}</b>
+                  <span className="block text-xs text-smoke">
+                    {formatDay(s.day, { weekday: 'short', day: 'numeric', month: 'short' })} · {timeOf(s.payload.startedAt)}
                   </span>
                 </span>
-                <button aria-label="Delete activity" className="h-11 w-11 rounded-full text-smoke active:bg-blood/30" onClick={() => remove(s.id)}>
-                  ×
-                </button>
+                <span className="font-extrabold tabular-nums">{s.payload.durationMin}<span className="text-xs font-normal text-smoke"> min</span></span>
+                <IconButton icon="close" label="Delete activity" onClick={() => remove(s.id)} />
               </li>
             ))}
           </ul>

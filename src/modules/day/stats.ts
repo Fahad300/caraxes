@@ -17,4 +17,4 @@ export function morningStreak(log: LogView, today: string): number {
   return n
 }
 
-export const ENERGY = ['😩', '😕', '😐', '🙂', '🔥'] as const
+export const ENERGY = ['Drained', 'Low', 'Steady', 'Good', 'On fire'] as const

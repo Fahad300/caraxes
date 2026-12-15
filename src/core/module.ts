@@ -1,3 +1,4 @@
+import type { IconName } from '../ui/icons'
 import type { ComponentType } from 'react'
 import type { AppEvent } from './events'
 import type { LogView } from './useLog'
@@ -14,7 +15,7 @@ export interface Achievement {
   id: string
   name: string
   description: string
-  icon: string
+  icon: IconName
   /** Day it was earned, or undefined if not yet earned. */
   earned(log: LogView): string | undefined
 }
@@ -31,7 +32,7 @@ export interface TimelineItem {
   id: string
   /** ISO time the thing happened or started. */
   at: string
-  icon: string
+  icon: IconName
   title: string
   detail?: string
 }
@@ -43,8 +44,8 @@ export interface TimelineItem {
 export interface AppModule {
   id: string
   title: string
-  /** Bottom-nav glyph. Omit to keep the module off the nav bar. */
-  icon?: string
+  /** Bottom-nav icon. Omit to keep the module off the nav bar. */
+  icon?: IconName
   path: string
   Page: ComponentType
   /** Optional card for the Today screen. */

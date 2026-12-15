@@ -10,7 +10,7 @@ export function trainingTimeline(log: LogView, day: string): TimelineItem[] {
     return {
       id: `train-${day}-${s.session}`,
       at: s.startedAt ?? s.finished!.ts,
-      icon: '⚔️',
+      icon: 'blades',
       title: `Gym · ${name}`,
       detail: `${s.sets.length} ${s.sets.length === 1 ? "set" : "sets"}${s.finished ? (mins ? ` · ${mins} min` : ' · done') : ' · in progress'}`,
     }

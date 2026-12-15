@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react'
 import { dayKey, formatDay, weekday } from '../../core/dates'
 import { record, remove } from '../../core/log'
 import { useLog } from '../../core/useLog'
-import { Button, Card, Page } from '../../ui/kit'
+import { Embers } from '../../ui/Embers'
+import { Icon } from '../../ui/icons'
+import { Button, Card, Page, Pill } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { AddExercise } from './AddExercise'
 import { ExerciseCard } from './ExerciseCard'
@@ -54,43 +56,67 @@ export function TrainPage() {
             role="tab"
             aria-selected={d.key === key}
             onClick={() => setKey(d.key)}
-            className={`min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold transition ${
-              d.key === key ? 'bg-gradient-to-b from-ember to-blood text-white' : 'border border-ash bg-cinder text-smoke'
+            className={`flex min-h-14 shrink-0 flex-col items-start justify-center rounded-2xl px-4 text-left transition ${
+              d.key === key ? 'btn-fire text-white' : 'panel text-smoke'
             }`}
           >
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][d.weekday - 1]} · {d.name}
+            <span className="text-[10px] font-bold tracking-[0.14em] uppercase opacity-80">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][d.weekday - 1]}</span>
+            <span className="text-sm font-bold">{d.name}</span>
           </button>
         ))}
       </div>
 
-      <Card
-        title={day.name}
-        right={
-          <span className="text-sm text-smoke">
-            {setsToday.length}/{target} sets · 🔥 {streak}
+      <section className="panel panel-hot animate-rise relative overflow-hidden rounded-[26px] p-5">
+        {started && !finished && <Embers count={12} />}
+        <div className="relative flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-extrabold metal-text">{day.name}</h2>
+            <p className="mt-0.5 text-sm text-smoke">{day.focus}</p>
+          </div>
+          <span className="flex items-center gap-1 text-sm font-bold">
+            <Icon name="flame" size={16} className={streak ? 'text-ember drop-shadow-[0_0_4px_#ff5a36]' : 'text-smoke'} />
+            {streak}
           </span>
-        }
-      >
-        <p className="text-sm text-smoke">{day.focus}</p>
+        </div>
+        <div className="relative mt-4 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div className="text-2xl font-extrabold tabular-nums">
+              {setsToday.length}
+              <span className="text-sm font-semibold text-smoke">/{target}</span>
+            </div>
+            <div className="text-[10px] font-bold tracking-[0.12em] text-smoke uppercase">Sets</div>
+          </div>
+          <div>
+            <div className="text-2xl font-extrabold tabular-nums">{day.exercises.filter((e) => e.sets).length}</div>
+            <div className="text-[10px] font-bold tracking-[0.12em] text-smoke uppercase">Exercises</div>
+          </div>
+          <div>
+            <div className="text-2xl font-extrabold tabular-nums">
+              {started && !finished ? <Elapsed since={started} /> : finished?.payload.durationMin ? `${finished.payload.durationMin}m` : '—'}
+            </div>
+            <div className="text-[10px] font-bold tracking-[0.12em] text-smoke uppercase">Time</div>
+          </div>
+        </div>
         {!started && !finished && (
-          <Button className="mt-3 w-full py-3 text-lg" onClick={start}>
+          <Button className="relative mt-4 w-full text-lg" icon="play" onClick={start}>
             Start gym
           </Button>
         )}
         {started && !finished && (
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-ember/10 px-3 py-2">
-            <span className="text-sm text-flame">Session running</span>
-            <span className="font-display text-2xl font-semibold text-bone">
-              <Elapsed since={started} />
-            </span>
+          <div className="relative mt-4 flex justify-center">
+            <Pill tone="hot">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" /> Session running
+            </Pill>
           </div>
         )}
         {finished && (
-          <p className="mt-3 rounded-xl bg-moss/10 px-3 py-2 text-sm text-moss">
-            Done{finished.payload.durationMin ? ` in ${finished.payload.durationMin} min` : ''}. Well fought.
-          </p>
+          <div className="relative mt-4 flex justify-center">
+            <Pill tone="good">
+              <Icon name="check" size={12} /> Well fought
+            </Pill>
+          </div>
         )}
-      </Card>
+      </section>
 
       <div className="space-y-3">
         {day.exercises.map((ex) => (
@@ -99,15 +125,15 @@ export function TrainPage() {
         <AddExercise session={key} />
       </div>
 
-      <Button variant={finished ? 'ghost' : 'primary'} className="w-full py-3 text-lg" onClick={finish} disabled={!finished && setsToday.length === 0}>
-        {finished ? 'Session finished ✓ (tap to undo)' : 'Finish session'}
+      <Button variant={finished ? 'ghost' : 'primary'} icon={finished ? 'check' : 'stop'} className="w-full text-lg" onClick={finish} disabled={!finished && setsToday.length === 0}>
+        {finished ? 'Finished · tap to undo' : 'Finish session'}
       </Button>
 
       {recent.length > 0 && (
-        <Card title="Recent sessions">
-          <ul className="divide-y divide-ash text-sm">
+        <Card title="Recent sessions" icon="timer">
+          <ul className="divide-y divide-white/5 text-sm">
             {recent.map((f) => (
-              <li key={f.id} className="flex justify-between py-2">
+              <li key={f.id} className="flex justify-between border-white/5 py-2.5">
                 <span>
                   {programDayByKey(f.payload.session)?.name ?? f.payload.session}
                   <span className="text-smoke"> · {formatDay(f.day, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
@@ -119,7 +145,7 @@ export function TrainPage() {
         </Card>
       )}
 
-      <Card title="Rules that stay fixed">
+      <Card title="Rules that stay fixed" icon="scroll">
         <ul className="list-disc space-y-1 pl-5 text-sm text-smoke">
           {RULES.map((r) => (
             <li key={r}>{r}</li>

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { dayKey, formatDay } from '../../core/dates'
 import { record, remove, setSetting } from '../../core/log'
 import { useLog } from '../../core/useLog'
-import { Button, Card, Empty, NumberField, Page, Stat } from '../../ui/kit'
+import { Button, Card, CountUp, Empty, IconButton, NumberField, Page, Stat } from '../../ui/kit'
+import { MuscleMap } from '../training/MuscleMap'
 import { useToast } from '../../ui/toast'
 import { dailyWeights, startWeight } from './stats'
 import { WeightChart } from './WeightChart'
@@ -29,39 +30,41 @@ export function BodyPage() {
   return (
     <Page title="Body" subtitle="Weigh in the same way each time, ideally mornings.">
       <div className="grid grid-cols-3 gap-2">
-        <Stat label="Now" value={latest ? `${latest.kg}` : '—'} hint="kg" />
-        <Stat label="Start" value={start ?? '—'} hint="kg" />
-        <Stat label="Change" value={lost === undefined ? '—' : lost > 0 ? `−${lost}` : `+${-lost}`} hint="kg" />
+        <Stat label="Now" icon="scale" value={latest ? <CountUp value={latest.kg} decimals={1} /> : '—'} hint="kg" />
+        <Stat label="Start" icon="egg" value={start ?? '—'} hint="kg" />
+        <Stat label="Change" icon="flame" value={<span className={lost && lost > 0 ? 'text-moss' : ''}>{lost === undefined ? '—' : lost > 0 ? `−${lost}` : `+${-lost}`}</span>} hint="kg" />
       </div>
 
-      <Card title="Weigh in">
+      <Card title="Muscles this week" icon="figure">
+        <MuscleMap />
+      </Card>
+
+      <Card title="Weigh in" icon="scale">
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
           <NumberField label="kg" value={kg} onChange={setKg} step={0.1} />
-          <Button onClick={save} className="h-11">
+          <Button onClick={save} icon="check" className="h-12">
             {loggedToday ? 'Update' : 'Save'}
           </Button>
         </div>
       </Card>
 
       {weights.length >= 2 && (
-        <Card title="Trend">
+        <Card title="Trend" icon="sync">
           <WeightChart points={weights} />
         </Card>
       )}
 
-      <Card title="History">
+      <Card title="History" icon="list">
         {weights.length === 0 ? (
           <Empty>No weigh-ins yet.</Empty>
         ) : (
-          <ul className="divide-y divide-ash">
+          <ul className="divide-y divide-white/5">
             {[...weights].reverse().slice(0, 30).map((w) => (
               <li key={w.id} className="flex items-center justify-between py-2 text-sm">
                 <span className="text-smoke">{formatDay(w.day)}</span>
                 <span className="flex items-center gap-2">
                   <b>{w.kg} kg</b>
-                  <button className="h-8 w-8 rounded-full text-smoke active:bg-blood/30" aria-label="Delete weigh-in" onClick={() => remove(w.id)}>
-                    ×
-                  </button>
+                  <IconButton icon="close" label="Delete weigh-in" onClick={() => remove(w.id)} />
                 </span>
               </li>
             ))}
@@ -69,11 +72,11 @@ export function BodyPage() {
         )}
       </Card>
 
-      <Card title="Starting weight">
+      <Card title="Starting weight" icon="egg">
         <p className="mb-2 text-sm text-smoke">Weight-loss achievements count from here. Leave as is to use your first weigh-in.</p>
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
           <NumberField label="kg" value={startInput} onChange={setStartInput} step={0.5} />
-          <Button variant="ghost" className="h-11" onClick={() => startInput !== '' && setSetting('body.startWeight', startInput)}>
+          <Button variant="ghost" className="h-12" onClick={() => startInput !== '' && setSetting('body.startWeight', startInput)}>
             Set
           </Button>
         </div>

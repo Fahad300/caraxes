@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { addDays, dayKey, formatDay } from '../../core/dates'
 import { record, remove, setSetting } from '../../core/log'
 import { useLog } from '../../core/useLog'
-import { Bar, Button, Card, Empty, NumberField, Page, TextField } from '../../ui/kit'
+import { Icon } from '../../ui/icons'
+import { Button, Card, CountUp, Empty, IconButton, NumberField, Page, Ring, TextField } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import type { MealPayload } from './events'
 import { favourites, proteinStreak, targets } from './targets'
@@ -47,37 +48,44 @@ export function DietPage() {
   }
 
   return (
-    <Page title="Eat" subtitle={`Protein flame 🔥 ${proteinStreak(log, today)}`}>
+    <Page
+      title="Eat"
+      subtitle={
+        <span className="flex items-center gap-1">
+          <Icon name="flame" size={14} className="text-ember" /> {proteinStreak(log, today)} day protein flame
+        </span>
+      }
+    >
       <div className="flex items-center justify-between">
-        <Button variant="quiet" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">
-          ←
-        </Button>
-        <span className="font-display text-lg">{day === today ? 'Today' : formatDay(day)}</span>
-        <Button variant="quiet" onClick={() => setDay(addDays(day, 1))} disabled={day >= today} aria-label="Next day">
-          →
-        </Button>
+        <IconButton icon="chevronLeft" label="Previous day" onClick={() => setDay(addDays(day, -1))} />
+        <span className="font-display text-lg font-semibold tracking-wider">{day === today ? 'Today' : formatDay(day)}</span>
+        {day < today ? <IconButton icon="chevronRight" label="Next day" onClick={() => setDay(addDays(day, 1))} /> : <span className="w-11" />}
       </div>
 
-      <Card title="Totals" right={<button className="text-sm text-smoke" onClick={() => setEditTargets((v) => !v)}>Targets</button>}>
-        <div className="space-y-3">
-          <div>
-            <div className="mb-1 flex justify-between text-sm">
-              <span>Protein</span>
-              <span className="text-smoke">
-                <b className="text-bone">{tot.protein}</b> / {t.protein} g
-              </span>
+      <Card title="Fuel" icon="flame" right={<button className="min-h-11 px-1 text-xs font-semibold tracking-wider text-smoke uppercase" onClick={() => setEditTargets((v) => !v)}>Targets</button>}>
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { label: 'Protein', value: tot.protein, max: t.protein, unit: 'g', tone: tot.protein >= t.protein ? ('moss' as const) : ('gold' as const) },
+            { label: 'Calories', value: tot.kcal, max: t.kcal, unit: 'kcal', tone: 'ember' as const },
+          ].map((r) => (
+            <div key={r.label} className="flex flex-col items-center">
+              <Ring value={r.value} max={r.max} size={132} stroke={10} tone={r.tone}>
+                <div>
+                  <div className="text-3xl leading-none font-extrabold">
+                    <CountUp value={r.value} />
+                  </div>
+                  <div className="mt-1 text-[11px] text-smoke">
+                    of {r.max} {r.unit}
+                  </div>
+                </div>
+              </Ring>
+              <div className="mt-2 text-[10px] font-bold tracking-[0.14em] text-smoke uppercase">
+                {r.label}
+                {r.label === 'Calories' && r.value <= r.max ? ` · ${r.max - r.value} left` : ''}
+                {r.label === 'Protein' && r.value < r.max ? ` · ${r.max - r.value} g to go` : ''}
+              </div>
             </div>
-            <Bar value={tot.protein} max={t.protein} tone={tot.protein >= t.protein ? 'moss' : 'gold'} />
-          </div>
-          <div>
-            <div className="mb-1 flex justify-between text-sm">
-              <span>Calories</span>
-              <span className={tot.kcal > t.kcal ? 'text-blood' : 'text-smoke'}>
-                <b className="text-bone">{tot.kcal}</b> / {t.kcal} kcal
-              </span>
-            </div>
-            <Bar value={tot.kcal} max={t.kcal} tone="ember" />
-          </div>
+          ))}
         </div>
         {editTargets && (
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -98,12 +106,12 @@ export function DietPage() {
         )}
       </Card>
 
-      <Card title="Add a meal">
+      <Card title="Add a meal" icon="feast">
         {favs.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
             {favs.map((f) => (
-              <button key={f.name} onClick={() => add(f)} className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-sm text-gold active:bg-gold/20">
-                + {f.name} <span className="text-gold/60">{f.protein}g</span>
+              <button key={f.name} onClick={() => add(f)} className="flex min-h-11 items-center gap-1.5 rounded-full border border-amber/30 bg-amber/10 px-3.5 text-sm font-semibold text-amber active:scale-95">
+                <Icon name="plus" size={14} /> {f.name} <span className="text-amber/60">{f.protein}g</span>
               </button>
             ))}
           </div>
@@ -115,32 +123,30 @@ export function DietPage() {
             <NumberField label="Protein g" value={protein} onChange={setProtein} step={5} />
           </div>
           <div className="grid grid-cols-[1fr_auto] gap-2">
-            <Button onClick={submit} disabled={!name.trim() || kcal === ''}>
+            <Button onClick={submit} icon="check" disabled={!name.trim() || kcal === ''}>
               Log meal
             </Button>
-            <Button variant="ghost" onClick={saveFav} disabled={!name.trim() || kcal === ''} aria-label="Save as favourite">
-              ★
+            <Button variant="ghost" onClick={saveFav} disabled={!name.trim() || kcal === ''} aria-label="Save as favourite" className="px-4">
+              <Icon name="star" size={18} />
             </Button>
           </div>
         </div>
       </Card>
 
-      <Card title="Logged">
+      <Card title="Logged" icon="list">
         {meals.length === 0 ? (
           <Empty>No meals logged {day === today ? 'yet today' : 'this day'}.</Empty>
         ) : (
-          <ul className="divide-y divide-ash">
+          <ul className="divide-y divide-white/5">
             {meals.map((m) => (
               <li key={m.id} className="flex items-center justify-between py-2">
                 <div>
                   <div className="font-semibold">{m.payload.name}</div>
                   <div className="text-xs text-smoke">
-                    {m.payload.kcal} kcal · {m.payload.protein} g protein
+                    {new Date(m.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · {m.payload.kcal} kcal · <span className="text-amber">{m.payload.protein} g protein</span>
                   </div>
                 </div>
-                <button aria-label={`Delete ${m.payload.name}`} className="h-9 w-9 rounded-full text-smoke active:bg-blood/30" onClick={() => remove(m.id)}>
-                  ×
-                </button>
+                <IconButton icon="close" label={`Delete ${m.payload.name}`} onClick={() => remove(m.id)} />
               </li>
             ))}
           </ul>
@@ -148,16 +154,14 @@ export function DietPage() {
       </Card>
 
       {favs.length > 0 && (
-        <Card title="Favourites">
-          <ul className="divide-y divide-ash">
+        <Card title="Favourites" icon="star">
+          <ul className="divide-y divide-white/5">
             {favs.map((f) => (
               <li key={f.name} className="flex items-center justify-between py-2 text-sm">
                 <span>
                   {f.name} <span className="text-smoke">· {f.kcal} kcal · {f.protein} g</span>
                 </span>
-                <button className="text-smoke" aria-label={`Remove ${f.name}`} onClick={() => setSetting('diet.favourites', favs.filter((x) => x.name !== f.name))}>
-                  ×
-                </button>
+                <IconButton icon="close" label={`Remove ${f.name}`} onClick={() => setSetting('diet.favourites', favs.filter((x) => x.name !== f.name))} />
               </li>
             ))}
           </ul>

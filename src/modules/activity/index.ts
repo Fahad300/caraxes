@@ -7,7 +7,7 @@ import { activityRewards } from './rewards'
 export const activityModule: AppModule = {
   id: 'activity',
   title: 'Play',
-  icon: '🏸',
+  icon: 'racket',
   path: '/play',
   Page: ActivityPage,
   rewards: activityRewards,

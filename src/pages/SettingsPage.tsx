@@ -60,7 +60,7 @@ export function SettingsPage() {
 
   return (
     <Page title="Settings" subtitle={`${log.events.length.toLocaleString()} entries on this device`}>
-      <Card title="Sync across devices">
+      <Card title="Sync across devices" icon="sync">
         {sync.target ? (
           <div className="space-y-3">
             <p className="text-sm">
@@ -73,9 +73,9 @@ export function SettingsPage() {
               Status: {sync.status}
               {sync.lastSync && ` · last synced ${new Date(sync.lastSync).toLocaleString()}`}
             </p>
-            {sync.error && <p className="rounded-lg bg-blood/15 px-3 py-2 text-sm text-blood">{sync.error}</p>}
+            {sync.error && <p className="rounded-2xl border border-crimson/30 bg-crimson/10 px-3 py-2 text-sm text-flame">{sync.error}</p>}
             <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => sync.syncNow()}>Sync now</Button>
+              <Button icon="sync" onClick={() => sync.syncNow()}>Sync now</Button>
               <Button variant="danger" onClick={() => sync.disconnect()}>
                 Disconnect
               </Button>
@@ -104,20 +104,20 @@ export function SettingsPage() {
         )}
       </Card>
 
-      <Card title="Backup">
+      <Card title="Backup" icon="shield">
         <p className="mb-3 text-sm text-smoke">A full copy of your log as one file. Importing merges, it never overwrites.</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="ghost" onClick={exportJson}>
+          <Button variant="ghost" icon="download" onClick={exportJson}>
             Export
           </Button>
-          <Button variant="ghost" onClick={() => fileRef.current?.click()}>
+          <Button variant="ghost" icon="upload" onClick={() => fileRef.current?.click()}>
             Import
           </Button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])} />
       </Card>
 
-      <Card title="Storage">
+      <Card title="Storage" icon="cloud">
         <p className="text-sm text-smoke">
           {persisted ? 'This device keeps Caraxes data permanently.' : 'The browser may clear data from sites you rarely open. Add Caraxes to your Home Screen and turn on sync to keep it safe.'}
         </p>
@@ -128,7 +128,7 @@ export function SettingsPage() {
         )}
       </Card>
 
-      <Card title="Install on iPhone">
+      <Card title="Install on iPhone" icon="phone">
         <p className="text-sm text-smoke">In Safari, tap Share, then Add to Home Screen. Caraxes opens full screen and works offline.</p>
       </Card>
     </Page>

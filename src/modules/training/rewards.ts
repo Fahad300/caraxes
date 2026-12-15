@@ -27,42 +27,42 @@ export const trainingRewards: RewardSource = {
       id: 'first-flame',
       name: 'First Flame',
       description: 'Finish your first session',
-      icon: '🔥',
+      icon: 'flame',
       earned: (log) => log.of('training.finished')[0]?.day,
     },
     {
       id: 'kindled',
       name: 'Kindled',
       description: 'Finish 10 sessions',
-      icon: '🕯️',
+      icon: 'spark',
       earned: (log) => log.of('training.finished')[9]?.day,
     },
     {
       id: 'forged',
       name: 'Forged in Fire',
       description: 'Finish 50 sessions',
-      icon: '⚒️',
+      icon: 'shield',
       earned: (log) => log.of('training.finished')[49]?.day,
     },
     {
       id: 'iron-scale',
       name: 'Iron Scale',
       description: 'Set your first personal record',
-      icon: '🛡️',
+      icon: 'shield',
       earned: (log) => personalRecords(log.of('training.set'))[0]?.day,
     },
     {
       id: 'hoard',
       name: "Dragon's Hoard",
       description: 'Set 25 personal records',
-      icon: '💰',
+      icon: 'trophy',
       earned: (log) => personalRecords(log.of('training.set'))[24]?.day,
     },
     {
       id: 'full-week',
       name: 'Five Fires',
       description: 'Finish all five planned days in one week',
-      icon: '🐉',
+      icon: 'wyrm',
       earned: (log) => {
         const byWeek = new Map<string, Set<number>>()
         for (const f of log.of('training.finished')) {
@@ -80,7 +80,7 @@ export const trainingRewards: RewardSource = {
       id: 'unbroken',
       name: 'Unbroken Flame',
       description: 'Reach a 20-day training flame',
-      icon: '☄️',
+      icon: 'flame',
       earned: (log) => {
         for (const f of log.of('training.finished')) if (trainingStreak(log, f.day) >= 20) return f.day
         return undefined

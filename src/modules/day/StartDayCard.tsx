@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { dayKey, weekday } from '../../core/dates'
 import { record, remove } from '../../core/log'
 import { useLog } from '../../core/useLog'
+import { Icon } from '../../ui/icons'
 import { Button, Card, NumberField } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { dailyWeights } from '../body/stats'
@@ -22,12 +23,12 @@ export function StartDayCard() {
 
   if (done) {
     return (
-      <Card title="Day started" right={<span className="text-sm text-smoke">🔥 {morningStreak(log, today)} {morningStreak(log, today) === 1 ? "morning" : "mornings"}</span>}>
+      <Card title="Day started" icon="sunrise" right={<span className="flex items-center gap-1 text-sm text-smoke"><Icon name="flame" size={14} className="text-ember" />{morningStreak(log, today)}</span>}>
         <p className="text-sm text-smoke">
           {done.payload.sleepHours !== undefined && <>Slept {done.payload.sleepHours} h · </>}
-          Energy {ENERGY[(done.payload.energy ?? 3) - 1]} · {plan ? `${plan.name} day` : 'rest day'}
+          Energy: {ENERGY[(done.payload.energy ?? 3) - 1].toLowerCase()} · {plan ? `${plan.name} day` : 'rest day'}
         </p>
-        <button className="mt-1 min-h-11 text-xs text-smoke" onClick={() => remove(done.id)}>
+        <button className="mt-1 min-h-11 text-xs text-smoke underline-offset-4 active:underline" onClick={() => remove(done.id)}>
           Redo check-in
         </button>
       </Card>
@@ -41,7 +42,7 @@ export function StartDayCard() {
   }
 
   return (
-    <Card title="Start my day" className="border-ember/50" right={<span className="text-sm text-smoke">🔥 {morningStreak(log, today)}</span>}>
+    <Card title="Start my day" icon="sunrise" hot right={<span className="flex items-center gap-1 text-sm text-smoke"><Icon name="flame" size={14} className="text-ember" />{morningStreak(log, today)}</span>}>
       <p className="mb-3 text-sm text-smoke">{plan ? `Today is ${plan.name}: ${plan.focus.toLowerCase()}.` : 'Rest day. Recover, eat well, maybe a swim.'}</p>
       <div className="grid grid-cols-2 gap-2">
         {!weighedToday && <NumberField label="Weight kg" value={kg} onChange={setKg} step={0.1} />}
@@ -54,10 +55,14 @@ export function StartDayCard() {
             <button
               key={e}
               type="button"
-              aria-label={`Energy ${i + 1} of 5`}
+              aria-label={`Energy: ${e}`}
+              aria-pressed={energy === i + 1}
               onClick={() => setEnergy(i + 1)}
-              className={`min-h-11 rounded-xl text-2xl ${energy === i + 1 ? 'bg-ember/25 ring-2 ring-ember' : 'bg-cinder'}`}
+              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[9px] font-bold tracking-wide uppercase transition ${
+                energy >= i + 1 ? 'bg-gradient-to-b from-crimson/40 to-blood/20 text-flame' : 'bg-black/30 text-smoke/60'
+              } ${energy === i + 1 ? 'ring-1 ring-ember' : ''}`}
             >
+              <Icon name="bolt" size={18} fill={energy >= i + 1 ? 'currentColor' : 'none'} />
               {e}
             </button>
           ))}

@@ -8,7 +8,7 @@ import { TrainPage } from './TrainPage'
 export const trainingModule: AppModule = {
   id: 'training',
   title: 'Train',
-  icon: '⚔️',
+  icon: 'blades',
   path: '/train',
   Page: TrainPage,
   TodayCard: TrainingTodayCard,

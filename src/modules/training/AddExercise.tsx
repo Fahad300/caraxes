@@ -19,8 +19,8 @@ export function AddExercise({ session }: { session: string }) {
 
   if (!open) {
     return (
-      <Button variant="ghost" className="w-full border-dashed" onClick={() => setOpen(true)}>
-        + Add an exercise to this day
+      <Button variant="ghost" icon="plus" className="w-full border-dashed" onClick={() => setOpen(true)}>
+        Add an exercise to this day
       </Button>
     )
   }
@@ -44,8 +44,8 @@ export function AddExercise({ session }: { session: string }) {
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-ember/40 bg-cinder/60 p-3.5">
-      <h3 className="font-display text-lg font-semibold text-gold">New exercise</h3>
+    <div className="panel panel-hot animate-rise space-y-3 rounded-[22px] p-4">
+      <h3 className="font-display text-lg font-bold metal-text">New exercise</h3>
       <TextField label="Exercise" value={name} onChange={setName} placeholder="Cable lateral raise" />
       <TextField label="Target muscle" value={target} onChange={setTarget} placeholder="Side delts" />
       <div>
@@ -56,7 +56,7 @@ export function AddExercise({ session }: { session: string }) {
               key={p}
               type="button"
               onClick={() => setPhase(p)}
-              className={`min-h-11 rounded-xl text-sm font-semibold ${p === phase ? 'bg-ember text-white' : 'border border-ash bg-cinder text-smoke'}`}
+              className={`min-h-11 rounded-2xl text-xs font-bold ${p === phase ? 'btn-fire text-white' : 'border border-white/8 bg-black/30 text-smoke'}`}
             >
               {p}
             </button>

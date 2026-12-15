@@ -20,8 +20,8 @@ export const dayModule: AppModule = {
       .map((e) => ({
         id: e.id,
         at: e.ts,
-        icon: '🌅',
+        icon: 'sunrise',
         title: 'Day started',
-        detail: [e.payload.sleepHours !== undefined && `slept ${e.payload.sleepHours} h`, e.payload.energy && `energy ${ENERGY[e.payload.energy - 1]}`].filter(Boolean).join(' · '),
+        detail: [e.payload.sleepHours !== undefined && `slept ${e.payload.sleepHours} h`, e.payload.energy && `energy ${ENERGY[e.payload.energy - 1].toLowerCase()}`].filter(Boolean).join(' · '),
       })),
 }
