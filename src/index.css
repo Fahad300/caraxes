@@ -1,24 +1,26 @@
 @import "tailwindcss";
-@import "@fontsource/cinzel/600.css";
-@import "@fontsource/cinzel/800.css";
 @import "@fontsource-variable/inter/index.css";
 
+/* iOS dark-mode system colours. Old token names are kept so every screen re-skins. */
 @theme {
-  --color-abyss: #0a0607;
-  --color-coal: #141012;
-  --color-cinder: #1d1517;
-  --color-ash: #2e2226;
-  --color-blood: #9e0f26;
-  --color-crimson: #e0243c;
-  --color-ember: #ff5a36;
-  --color-flame: #ff8a4c;
-  --color-amber: #f2a33a;
-  --color-gold: #e2b25e;
-  --color-bone: #f4ece4;
-  --color-smoke: #9c8e90;
-  --color-moss: #5fd08a;
-  --font-display: "Cinzel", "Iowan Old Style", Georgia, serif;
-  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-abyss: #000000;
+  --color-coal: #1c1c1e;
+  --color-cinder: #2c2c2e;
+  --color-ash: #3a3a3c;
+  --color-blood: #d70015;
+  --color-crimson: #ff375f;
+  --color-ember: #ff453a;
+  --color-flame: #ff9f0a;
+  --color-amber: #ffd60a;
+  --color-gold: #ff9f0a;
+  --color-bone: #ffffff;
+  --color-smoke: #8e8e93;
+  --color-moss: #30d158;
+  --color-sky: #0a84ff;
+  --color-mint: #63e6e2;
+  --color-violet: #bf5af2;
+  --font-display: -apple-system, "SF Pro Display", "Inter Variable", system-ui, sans-serif;
+  --font-sans: -apple-system, "SF Pro Text", "Inter Variable", system-ui, sans-serif;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -39,18 +41,14 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* Fixed backdrop: crimson glow from above, faint dragon-scale texture, vignette. */
+/* Fixed backdrop: pure black with a soft warm glow behind the large title. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(90% 45% at 50% -8%, rgb(176 16 42 / 0.55) 0%, transparent 70%),
-    radial-gradient(60% 40% at 100% 100%, rgb(242 163 58 / 0.07) 0%, transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Cpath d='M0 20 Q14 2 28 20 M-14 10 Q0 -8 14 10 M14 10 Q28 -8 42 10' fill='none' stroke='%23ffffff' stroke-opacity='0.035' stroke-width='1'/%3E%3C/svg%3E"),
-    var(--color-abyss);
+  background: radial-gradient(120% 40% at 50% -10%, rgb(255 69 58 / 0.22) 0%, transparent 60%), #000;
 }
 
 input,
@@ -75,47 +73,38 @@ input[type="number"]::-webkit-outer-spin-button {
   padding-bottom: max(env(safe-area-inset-bottom), 8px);
 }
 
-/* Polished crimson metal, for display text. */
+/* Large titles are plain white, as in iOS. */
 .metal-text {
-  background: linear-gradient(176deg, #ffd2c4 0%, #ff6b5a 22%, #d0142e 48%, #6d0716 62%, #e0243c 80%, #ffb1a1 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.6)) drop-shadow(0 0 18px rgb(224 36 60 / 0.25));
+  color: #fff;
 }
 .gold-text {
-  background: linear-gradient(176deg, #fff1c9 0%, #f2c16a 35%, #b07a26 60%, #f6d28a 100%);
+  background: linear-gradient(90deg, #ff9f0a, #ffd60a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Cards: charcoal with a lit top edge. */
+/* Inset grouped surfaces. */
 .panel {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.045), transparent 40%),
-    rgb(20 16 18 / 0.88);
-  border: 1px solid rgb(255 255 255 / 0.06);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 12px 30px -12px rgb(0 0 0 / 0.8);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #1c1c1e;
 }
 .panel-hot {
-  border-color: rgb(224 36 60 / 0.45);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(255 69 58 / 0.22) 0%, transparent 60%),
+    #1c1c1e;
+}
+/* Liquid-glass surface for floating chrome (tab bar, toasts, timers). */
+.glass {
+  background: rgb(30 30 32 / 0.8);
+  backdrop-filter: blur(28px) saturate(180%);
   box-shadow:
-    inset 0 1px 0 rgb(255 140 120 / 0.12),
-    0 0 0 1px rgb(224 36 60 / 0.08),
-    0 18px 40px -16px rgb(176 16 42 / 0.55);
+    inset 0 0.5px 0 rgb(255 255 255 / 0.25),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.08),
+    0 10px 30px rgb(0 0 0 / 0.45);
 }
 
 .btn-fire {
-  background: linear-gradient(180deg, #ff6a3d 0%, #e0243c 55%, #a10f27 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 220 200 / 0.45),
-    inset 0 -2px 0 rgb(0 0 0 / 0.25),
-    0 10px 24px -8px rgb(224 36 60 / 0.7);
+  background: #ff375f;
 }
 
 @keyframes rise {

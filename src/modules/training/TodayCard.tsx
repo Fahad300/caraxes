@@ -18,21 +18,22 @@ export function TrainingTodayCard() {
   const main = plan?.exercises.filter((e) => e.phase === 'Compound').map((e) => e.name.split(' (')[0])
   return (
     <Link to="/train" className="block">
-      <section className="panel animate-rise relative overflow-hidden rounded-[22px] p-4">
-        <div className="pointer-events-none absolute -top-10 -right-8 h-40 w-40 rounded-full bg-crimson/15 blur-2xl" />
-        <div className="relative flex items-start justify-between gap-3">
+      <section className="panel animate-rise rounded-[26px] p-4">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Icon name="blades" size={16} className="text-crimson" />
-              <span className="font-display text-[13px] font-semibold tracking-[0.12em] text-gold uppercase">Today's battle</span>
+              <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-gradient-to-b from-[#64d2ff] to-[#0a84ff] text-white">
+                <Icon name="blades" size={16} strokeWidth={2.2} />
+              </span>
+              <span className="text-[15px] font-semibold text-smoke">Workout</span>
             </div>
-            <h3 className="mt-1 text-2xl font-extrabold tracking-tight">{plan ? plan.name : 'Rest day'}</h3>
+            <h3 className="mt-2 text-[22px] font-bold tracking-tight">{plan ? plan.name : 'Rest day'}</h3>
             <p className="mt-0.5 truncate text-sm text-smoke">{plan ? main?.join(' · ') : 'Recover. A swim or an easy game suits today.'}</p>
           </div>
           {plan && (done ? <Pill tone="good">Done</Pill> : running ? <Pill tone="hot">Live</Pill> : null)}
         </div>
         {plan && (
-          <div className="relative mt-3 flex items-center justify-between">
+          <div className="mt-3 flex items-center justify-between">
             <span className="text-sm text-smoke">
               {running ? (
                 <span className="text-lg font-extrabold text-bone">
@@ -44,9 +45,9 @@ export function TrainingTodayCard() {
                 `${plan.exercises.filter((e) => e.sets).length} exercises`
               )}
             </span>
-            <span className="btn-fire inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold text-white">
+            <span className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[#0a84ff] px-4 text-[15px] font-semibold text-white">
               {done ? 'Review' : running ? 'Continue' : 'Start gym'}
-              <Icon name="arrowRight" size={16} />
+              <Icon name="chevronRight" size={16} strokeWidth={2.4} />
             </span>
           </div>
         )}

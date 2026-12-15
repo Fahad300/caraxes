@@ -18,24 +18,23 @@ function NavBar() {
     ...MODULES.filter((m) => m.icon).map((m) => ({ path: m.path, title: m.title, icon: m.icon! })),
   ]
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 px-3 pb-safe">
-      <ul className="panel mx-auto mb-1 flex max-w-xl rounded-[26px] px-1 py-1">
+    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-safe">
+      <ul className="glass pointer-events-auto mx-auto mb-1 flex max-w-xl rounded-full p-1">
         {items.map((it) => (
           <li key={it.path} className="flex-1">
             <NavLink
               to={it.path}
               end={it.path === '/'}
               className={({ isActive }) =>
-                `relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[20px] py-1.5 text-[10px] font-bold tracking-wide transition ${
-                  isActive ? 'text-bone' : 'text-smoke'
+                `relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition duration-200 ${
+                  isActive ? 'bg-white/12 text-crimson' : 'text-bone/85'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  {isActive && <span className="absolute inset-0 rounded-[20px] bg-gradient-to-b from-crimson/35 to-blood/10 shadow-[inset_0_1px_0_rgb(255_140_120/0.25)]" />}
-                  <Icon name={it.icon} size={22} className={`relative ${isActive ? 'text-flame drop-shadow-[0_0_6px_rgb(255_90_54/0.8)]' : ''}`} />
-                  <span className="relative">{it.title}</span>
+                  <Icon name={it.icon} size={22} strokeWidth={isActive ? 2.4 : 1.9} />
+                  <span>{it.title}</span>
                 </>
               )}
             </NavLink>
@@ -53,7 +52,7 @@ function Shell() {
       <div className="grid h-full place-items-center">
         <div className="animate-pop text-center">
           <Emblem size={140} />
-          <p className="mt-4 font-display text-sm tracking-[0.3em] text-smoke uppercase">Waking the dragon</p>
+          <p className="mt-4 text-[15px] font-medium text-smoke">Waking the dragon…</p>
         </div>
       </div>
     )

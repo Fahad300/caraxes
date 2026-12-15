@@ -24,16 +24,16 @@ export function RestTimer({ startedAt, seconds, onDone }: { startedAt: number; s
       <button
         type="button"
         onClick={onDone}
-        className={`panel animate-pop flex w-full items-center gap-4 rounded-[22px] px-4 py-3 ${left === 0 ? 'border-moss/50' : 'panel-hot'}`}
+        className="glass animate-pop flex w-full items-center gap-4 rounded-[26px] px-4 py-3"
       >
         <Ring value={seconds - left} max={seconds} size={54} stroke={5} tone={left === 0 ? 'moss' : 'ember'}>
           <Icon name={left === 0 ? 'check' : 'timer'} size={20} className={left === 0 ? 'text-moss' : 'text-flame'} />
         </Ring>
         <span className="flex-1 text-left">
-          <span className="block text-[10px] font-bold tracking-[0.14em] text-smoke uppercase">{left === 0 ? 'Rest done' : 'Resting'}</span>
-          <span className="block text-sm text-bone">{left === 0 ? 'Next set. Go.' : 'Tap to hide'}</span>
+          <span className="block text-[13px] font-medium text-smoke">{left === 0 ? 'Rest done' : 'Resting'}</span>
+          <span className="block text-[15px] font-semibold text-bone">{left === 0 ? 'Next set. Go.' : 'Tap to hide'}</span>
         </span>
-        <span className="text-4xl font-extrabold tabular-nums">
+        <span className="text-[34px] font-bold tabular-nums text-flame">
           {m}:{s}
         </span>
       </button>

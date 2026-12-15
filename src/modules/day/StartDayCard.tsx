@@ -49,7 +49,7 @@ export function StartDayCard() {
         <NumberField label="Sleep hours" value={sleep} onChange={setSleep} step={0.5} />
       </div>
       <div className="mt-3">
-        <span className="mb-1 block text-xs uppercase tracking-wider text-smoke">Energy</span>
+        <span className="mb-1.5 block px-1 text-[13px] text-smoke">Energy</span>
         <div className="grid grid-cols-5 gap-1.5">
           {ENERGY.map((e, i) => (
             <button
@@ -58,9 +58,9 @@ export function StartDayCard() {
               aria-label={`Energy: ${e}`}
               aria-pressed={energy === i + 1}
               onClick={() => setEnergy(i + 1)}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[9px] font-bold tracking-wide uppercase transition ${
-                energy >= i + 1 ? 'bg-gradient-to-b from-crimson/40 to-blood/20 text-flame' : 'bg-black/30 text-smoke/60'
-              } ${energy === i + 1 ? 'ring-1 ring-ember' : ''}`}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[14px] text-[11px] font-medium transition ${
+                energy >= i + 1 ? 'bg-flame/15 text-flame' : 'bg-[#2c2c2e] text-smoke'
+              } ${energy === i + 1 ? 'ring-2 ring-flame' : ''}`}
             >
               <Icon name="bolt" size={18} fill={energy >= i + 1 ? 'currentColor' : 'none'} />
               {e}
