@@ -31,17 +31,17 @@ export function Timeline() {
       {items.length === 0 ? (
         <Empty>Nothing logged yet.</Empty>
       ) : (
-        <ol className="relative ml-3 border-l border-crimson/30">
+        <ol className="relative ml-3 border-l-2 border-[#3a3a3c]">
           {items.map((it) => (
             <li key={it.id} className="relative pb-4 pl-6 last:pb-0">
-              <span className="absolute -left-[15px] top-0 grid h-[30px] w-[30px] place-items-center rounded-full bg-gradient-to-b from-cinder to-abyss text-flame shadow-[0_0_0_2px_rgb(20_16_18),0_0_10px_rgb(224_36_60/0.35)] ring-1 ring-crimson/40" aria-hidden>
+              <span className="absolute -left-[15px] top-0 grid h-[30px] w-[30px] place-items-center rounded-full bg-[#2c2c2e] text-flame shadow-[0_0_0_3px_#1c1c1e]" aria-hidden>
                 <Icon name={it.icon} size={15} />
               </span>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-semibold">{it.title}</span>
+                <span className="text-[15px] font-semibold">{it.title}</span>
                 <span className="shrink-0 text-xs tabular-nums text-smoke">{new Date(it.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
-              {it.detail && <div className="text-xs text-smoke">{it.detail}</div>}
+              {it.detail && <div className="text-[13px] text-smoke">{it.detail}</div>}
             </li>
           ))}
         </ol>

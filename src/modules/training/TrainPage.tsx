@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react'
 import { dayKey, formatDay, weekday } from '../../core/dates'
 import { record, remove } from '../../core/log'
 import { useLog } from '../../core/useLog'
-import { Embers } from '../../ui/Embers'
 import { Icon } from '../../ui/icons'
 import { Button, Card, Page, Pill } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
@@ -49,70 +48,72 @@ export function TrainPage() {
 
   return (
     <Page title="Train" subtitle={planned ? `${formatDay(today)} · ${planned.name} day` : `${formatDay(today)} · rest day, train any day below`}>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist">
+      <div className="grid grid-cols-5 rounded-[12px] bg-[#1c1c1e] p-[3px]" role="tablist">
         {PROGRAM.map((d) => (
           <button
             key={d.key}
             role="tab"
             aria-selected={d.key === key}
             onClick={() => setKey(d.key)}
-            className={`flex min-h-14 shrink-0 flex-col items-start justify-center rounded-2xl px-4 text-left transition ${
-              d.key === key ? 'btn-fire text-white' : 'panel text-smoke'
-            }`}
+            className={`relative min-h-11 rounded-[9px] text-[13px] font-semibold transition duration-200 ${d.key === key ? 'bg-[#636366] text-white shadow-[0_3px_8px_rgb(0_0_0/0.3)]' : 'text-smoke'}`}
           >
-            <span className="text-[10px] font-bold tracking-[0.14em] uppercase opacity-80">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][d.weekday - 1]}</span>
-            <span className="text-sm font-bold">{d.name}</span>
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][d.weekday - 1]}
+            {d.key === planned?.key && <span className="absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full bg-crimson" />}
           </button>
         ))}
       </div>
 
-      <section className="panel panel-hot animate-rise relative overflow-hidden rounded-[26px] p-5">
-        {started && !finished && <Embers count={12} />}
-        <div className="relative flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl font-extrabold metal-text">{day.name}</h2>
-            <p className="mt-0.5 text-sm text-smoke">{day.focus}</p>
+      <section className="panel animate-rise rounded-[26px] p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-gradient-to-b from-[#64d2ff] to-[#0a84ff] text-white">
+              <Icon name="blades" size={26} strokeWidth={2} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[22px] leading-tight font-bold tracking-tight text-bone">{day.name}</h2>
+              <p className="truncate text-[15px] text-smoke">{day.focus}</p>
+            </div>
           </div>
-          <span className="flex items-center gap-1 text-sm font-bold">
-            <Icon name="flame" size={16} className={streak ? 'text-ember drop-shadow-[0_0_4px_#ff5a36]' : 'text-smoke'} />
+          <span className="flex items-center gap-1 rounded-full bg-[#2c2c2e] px-2.5 py-1 text-[13px] font-semibold text-bone">
+            <Icon name="flame" size={14} fill={streak ? '#ff9f0a' : 'none'} className={streak ? 'text-flame' : 'text-smoke'} />
             {streak}
           </span>
         </div>
-        <div className="relative mt-4 grid grid-cols-3 gap-2 text-center">
+        <div className="mt-4 grid grid-cols-3 divide-x divide-white/10 rounded-[16px] bg-[#2c2c2e] py-3 text-center">
           <div>
-            <div className="text-2xl font-extrabold tabular-nums">
+            <div className="text-[13px] text-smoke">Sets</div>
+            <div className="text-[22px] font-bold tabular-nums text-[#30d158]">
               {setsToday.length}
-              <span className="text-sm font-semibold text-smoke">/{target}</span>
+              <span className="text-[15px] text-smoke">/{target}</span>
             </div>
-            <div className="text-[10px] font-bold tracking-[0.12em] text-smoke uppercase">Sets</div>
           </div>
           <div>
-            <div className="text-2xl font-extrabold tabular-nums">{day.exercises.filter((e) => e.sets).length}</div>
-            <div className="text-[10px] font-bold tracking-[0.12em] text-smoke uppercase">Exercises</div>
+            <div className="text-[13px] text-smoke">Exercises</div>
+            <div className="text-[22px] font-bold tabular-nums text-[#64d2ff]">{day.exercises.filter((e) => e.sets).length}</div>
           </div>
           <div>
-            <div className="text-2xl font-extrabold tabular-nums">
-              {started && !finished ? <Elapsed since={started} /> : finished?.payload.durationMin ? `${finished.payload.durationMin}m` : '—'}
+            <div className="text-[13px] text-smoke">Time</div>
+            <div className="text-[22px] font-bold tabular-nums text-flame">
+              {started && !finished ? <Elapsed since={started} /> : finished?.payload.durationMin ? `${finished.payload.durationMin}m` : '0:00'}
             </div>
-            <div className="text-[10px] font-bold tracking-[0.12em] text-smoke uppercase">Time</div>
           </div>
         </div>
         {!started && !finished && (
-          <Button className="relative mt-4 w-full text-lg" icon="play" onClick={start}>
-            Start gym
+          <Button className="mt-4 w-full" icon="play" onClick={start}>
+            Start workout
           </Button>
         )}
         {started && !finished && (
-          <div className="relative mt-4 flex justify-center">
+          <div className="mt-4 flex justify-center">
             <Pill tone="hot">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" /> Session running
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" /> Workout in progress
             </Pill>
           </div>
         )}
         {finished && (
-          <div className="relative mt-4 flex justify-center">
+          <div className="mt-4 flex justify-center">
             <Pill tone="good">
-              <Icon name="check" size={12} /> Well fought
+              <Icon name="check" size={12} /> Workout complete
             </Pill>
           </div>
         )}
@@ -126,7 +127,7 @@ export function TrainPage() {
       </div>
 
       <Button variant={finished ? 'ghost' : 'primary'} icon={finished ? 'check' : 'stop'} className="w-full text-lg" onClick={finish} disabled={!finished && setsToday.length === 0}>
-        {finished ? 'Finished · tap to undo' : 'Finish session'}
+        {finished ? 'Finished · tap to undo' : 'End workout'}
       </Button>
 
       {recent.length > 0 && (

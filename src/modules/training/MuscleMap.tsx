@@ -9,11 +9,11 @@ import { MUSCLE_NAMES, weeklyMuscleSets, type Muscle } from './muscles'
  * the figure is its table view.
  */
 const STEPS = [
-  { min: 0, fill: '#2a1d21', label: '0' },
-  { min: 1, fill: '#5c1220', label: '1–3' },
-  { min: 4, fill: '#9e0f26', label: '4–7' },
-  { min: 8, fill: '#e0243c', label: '8–11' },
-  { min: 12, fill: '#ff6a3d', label: '12+' },
+  { min: 0, fill: '#2c2c2e', label: '0' },
+  { min: 1, fill: '#5c1a2a', label: '1–3' },
+  { min: 4, fill: '#a3243f', label: '4–7' },
+  { min: 8, fill: '#e62e54', label: '8–11' },
+  { min: 12, fill: '#ff6482', label: '12+' },
 ]
 const fillFor = (n: number) => [...STEPS].reverse().find((s) => n >= s.min)!.fill
 
@@ -56,7 +56,7 @@ export function MuscleMap() {
   const figure = (shapes: Shape[], label: string) => (
     <figure className="flex flex-col items-center">
       <svg viewBox="0 0 120 245" className="h-60 w-auto" role="img" aria-label={`${label} muscles trained this week`}>
-        <path d={SILHOUETTE} fill="#140e10" stroke="#3a2a2f" strokeWidth={1} />
+        <path d={SILHOUETTE} fill="#141416" stroke="#3a3a3c" strokeWidth={1} />
         {shapes.map((s, i) => {
           const n = sets.get(s.m) ?? 0
           const on = active === s.m
@@ -65,16 +65,16 @@ export function MuscleMap() {
               key={i}
               d={s.d}
               fill={fillFor(n)}
-              stroke={on ? '#f4ece4' : '#0a0607'}
+              stroke={on ? '#ffffff' : '#000000'}
               strokeWidth={on ? 1.5 : 1}
-              style={{ filter: n >= 12 ? 'drop-shadow(0 0 4px #ff6a3d)' : undefined, transition: 'fill 0.6s' }}
+              style={{ filter: n >= 12 ? 'drop-shadow(0 0 3px #ff6482)' : undefined, transition: 'fill 0.6s' }}
               onPointerDown={() => setActive(s.m)}
               className="cursor-pointer"
             />
           )
         })}
       </svg>
-      <figcaption className="mt-1 text-[10px] font-semibold tracking-[0.14em] text-smoke uppercase">{label}</figcaption>
+      <figcaption className="mt-1 text-[13px] font-medium text-smoke">{label}</figcaption>
     </figure>
   )
 

@@ -27,10 +27,10 @@ export function ExerciseCard({ ex, session, day, onLogged }: { ex: ProgramExerci
 
   if (!ex.sets) {
     return (
-      <div className="flex gap-3 rounded-[20px] border border-dashed border-white/10 bg-black/20 px-4 py-3">
+      <div className="flex gap-3 rounded-[20px] bg-[#1c1c1e]/60 px-4 py-3">
         <Icon name={ex.phase === 'Warm-up' ? 'flame' : 'wave'} size={18} className="mt-0.5 shrink-0 text-amber" />
         <div>
-        <div className="text-[10px] font-bold tracking-[0.14em] text-amber uppercase">{ex.phase}</div>
+        <div className="text-[13px] font-semibold text-amber">{ex.phase}</div>
         <div className="text-sm text-bone/90">{ex.name}</div>
         {ex.notes && <div className="mt-0.5 text-xs text-smoke">{ex.notes}</div>}
         </div>
@@ -56,15 +56,15 @@ export function ExerciseCard({ ex, session, day, onLogged }: { ex: ProgramExerci
   }
 
   return (
-    <article className={`panel animate-rise rounded-[22px] p-4 transition ${done ? 'border-moss/30' : ''}`}>
+    <article className="panel animate-rise rounded-[26px] p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[10px] font-bold tracking-[0.14em] uppercase">
-            <span className={ex.phase === 'Compound' ? 'text-crimson' : ex.phase === 'Core' ? 'text-amber' : 'text-gold'}>{ex.phase}</span>
+          <div className="text-[13px] font-semibold">
+            <span className={ex.phase === 'Compound' ? 'text-crimson' : ex.phase === 'Core' ? 'text-amber' : 'text-[#64d2ff]'}>{ex.phase}</span>
             <span className="text-smoke"> · {ex.target}</span>
           </div>
-          <h3 className="mt-0.5 text-[17px] leading-snug font-bold text-bone">{name}</h3>
-          <div className="text-sm text-smoke">
+          <h3 className="mt-0.5 text-[17px] leading-snug font-semibold text-bone">{name}</h3>
+          <div className="text-[15px] text-smoke">
             {ex.sets} × {ex.reps?.[0] === ex.reps?.[1] ? ex.reps?.[0] : `${ex.reps?.[0]}–${ex.reps?.[1]}`}
             {ex.perSide ? ' per side' : ''}
             {ex.rest ? ` · rest ${ex.rest}` : ''}
@@ -75,10 +75,10 @@ export function ExerciseCard({ ex, session, day, onLogged }: { ex: ProgramExerci
         </Ring>
       </div>
 
-      {ex.notes && <p className="mt-1 text-xs text-gold/80">{ex.notes}</p>}
+      {ex.notes && <p className="mt-1 text-[13px] text-smoke">{ex.notes}</p>}
       {advice.text && (
-        <p className="mt-2.5 flex items-start gap-2 rounded-2xl border border-ember/20 bg-gradient-to-r from-ember/15 to-transparent px-3 py-2 text-xs text-flame">
-          <Icon name="flame" size={14} className="mt-px shrink-0" />
+        <p className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-flame/12 px-3 py-2 text-[13px] text-flame">
+          <Icon name="spark" size={14} className="mt-px shrink-0" />
           {advice.text}
         </p>
       )}
@@ -86,8 +86,8 @@ export function ExerciseCard({ ex, session, day, onLogged }: { ex: ProgramExerci
       {today.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {today.map((s, i) => (
-            <li key={s.id} className="flex items-center gap-1.5 rounded-full border border-white/8 bg-black/35 py-0.5 pr-0.5 pl-1 text-xs">
-              <span className="grid h-5 w-5 place-items-center rounded-full bg-crimson/25 text-[10px] font-bold text-flame">{i + 1}</span>
+            <li key={s.id} className="flex items-center gap-1.5 rounded-full bg-[#2c2c2e] py-0.5 pr-0.5 pl-1 text-[13px]">
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-[#30d158] text-[11px] font-bold text-black">{i + 1}</span>
               <span className="font-bold tabular-nums">
                 {s.payload.weight}
                 <span className="font-normal text-smoke"> kg × </span>
@@ -128,7 +128,7 @@ export function ExerciseCard({ ex, session, day, onLogged }: { ex: ProgramExerci
         )}
       </div>
       {swapping && (
-        <div className="mt-2 space-y-2 rounded-2xl bg-black/30 p-3">
+        <div className="mt-2 space-y-2 rounded-[16px] bg-[#2c2c2e] p-3">
           <p className="text-xs text-smoke">Same muscle and set scheme, different machine. Leave empty to restore "{ex.name}".</p>
           <TextField label="Use instead" value={swapName} onChange={setSwapName} placeholder={ex.name} />
           <Button variant="ghost" onClick={saveSwap} className="w-full">

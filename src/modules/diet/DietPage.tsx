@@ -52,26 +52,26 @@ export function DietPage() {
       title="Eat"
       subtitle={
         <span className="flex items-center gap-1">
-          <Icon name="flame" size={14} className="text-ember" /> {proteinStreak(log, today)} day protein flame
+          <Icon name="flame" size={14} className="text-flame" /> {proteinStreak(log, today)} day protein streak
         </span>
       }
     >
       <div className="flex items-center justify-between">
         <IconButton icon="chevronLeft" label="Previous day" onClick={() => setDay(addDays(day, -1))} />
-        <span className="font-display text-lg font-semibold tracking-wider">{day === today ? 'Today' : formatDay(day)}</span>
+        <span className="text-[17px] font-semibold">{day === today ? 'Today' : formatDay(day)}</span>
         {day < today ? <IconButton icon="chevronRight" label="Next day" onClick={() => setDay(addDays(day, 1))} /> : <span className="w-11" />}
       </div>
 
-      <Card title="Fuel" icon="flame" right={<button className="min-h-11 px-1 text-xs font-semibold tracking-wider text-smoke uppercase" onClick={() => setEditTargets((v) => !v)}>Targets</button>}>
+      <Card title="Nutrition" icon="feast" right={<button className="min-h-11 px-1 text-[15px] text-sky" onClick={() => setEditTargets((v) => !v)}>Targets</button>}>
         <div className="grid grid-cols-2 gap-2">
           {[
-            { label: 'Protein', value: tot.protein, max: t.protein, unit: 'g', tone: tot.protein >= t.protein ? ('moss' as const) : ('gold' as const) },
-            { label: 'Calories', value: tot.kcal, max: t.kcal, unit: 'kcal', tone: 'ember' as const },
+            { label: 'Protein', value: tot.protein, max: t.protein, unit: 'g', tone: 'protein' as const },
+            { label: 'Calories', value: tot.kcal, max: t.kcal, unit: 'kcal', tone: 'kcal' as const },
           ].map((r) => (
             <div key={r.label} className="flex flex-col items-center">
-              <Ring value={r.value} max={r.max} size={132} stroke={10} tone={r.tone}>
+              <Ring value={r.value} max={r.max} size={136} stroke={16} tone={r.tone}>
                 <div>
-                  <div className="text-3xl leading-none font-extrabold">
+                  <div className="text-[28px] leading-none font-bold">
                     <CountUp value={r.value} />
                   </div>
                   <div className="mt-1 text-[11px] text-smoke">
@@ -79,7 +79,7 @@ export function DietPage() {
                   </div>
                 </div>
               </Ring>
-              <div className="mt-2 text-[10px] font-bold tracking-[0.14em] text-smoke uppercase">
+              <div className="mt-2 text-[13px] font-medium text-smoke">
                 {r.label}
                 {r.label === 'Calories' && r.value <= r.max ? ` · ${r.max - r.value} left` : ''}
                 {r.label === 'Protein' && r.value < r.max ? ` · ${r.max - r.value} g to go` : ''}
@@ -106,12 +106,12 @@ export function DietPage() {
         )}
       </Card>
 
-      <Card title="Add a meal" icon="feast">
+      <Card title="Add a meal" icon="plus">
         {favs.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
             {favs.map((f) => (
-              <button key={f.name} onClick={() => add(f)} className="flex min-h-11 items-center gap-1.5 rounded-full border border-amber/30 bg-amber/10 px-3.5 text-sm font-semibold text-amber active:scale-95">
-                <Icon name="plus" size={14} /> {f.name} <span className="text-amber/60">{f.protein}g</span>
+              <button key={f.name} onClick={() => add(f)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-[#2c2c2e] px-3.5 text-[15px] font-medium text-bone active:scale-95">
+                <Icon name="plus" size={14} className="text-flame" /> {f.name} <span className="text-smoke">{f.protein}g</span>
               </button>
             ))}
           </div>
@@ -143,7 +143,7 @@ export function DietPage() {
                 <div>
                   <div className="font-semibold">{m.payload.name}</div>
                   <div className="text-xs text-smoke">
-                    {new Date(m.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · {m.payload.kcal} kcal · <span className="text-amber">{m.payload.protein} g protein</span>
+                    {new Date(m.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · {m.payload.kcal} kcal · <span className="text-[#ff6482]">{m.payload.protein} g protein</span>
                   </div>
                 </div>
                 <IconButton icon="close" label={`Delete ${m.payload.name}`} onClick={() => remove(m.id)} />

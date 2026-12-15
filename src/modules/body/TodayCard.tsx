@@ -12,15 +12,17 @@ export function BodyTodayCard() {
   const lost = start !== undefined && latest ? +(start - latest.kg).toFixed(1) : 0
   return (
     <Link to="/body" className="block">
-      <section className="panel animate-rise flex items-center justify-between rounded-[22px] p-4">
+      <section className="panel animate-rise flex items-center justify-between rounded-[26px] p-4">
         <div>
           <div className="flex items-center gap-2">
-            <Icon name="scale" size={16} className="text-crimson" />
-            <span className="font-display text-[13px] font-semibold tracking-[0.12em] text-gold uppercase">Body</span>
+            <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-gradient-to-b from-[#bf5af2] to-[#8944ab] text-white">
+              <Icon name="scale" size={16} strokeWidth={2.2} />
+            </span>
+            <span className="text-[15px] font-semibold text-smoke">Weight</span>
           </div>
           {latest ? (
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="text-3xl font-extrabold tracking-tight">
+              <span className="text-[34px] font-bold tracking-tight">
                 <CountUp value={latest.kg} decimals={1} />
               </span>
               <span className="text-sm text-smoke">kg</span>
@@ -32,8 +34,8 @@ export function BodyTodayCard() {
         </div>
         {lost !== 0 && (
           <div className="text-right">
-            <div className={`text-2xl font-extrabold ${lost > 0 ? 'text-moss' : 'text-crimson'}`}>{lost > 0 ? `−${lost}` : `+${-lost}`}</div>
-            <div className="text-[10px] font-bold tracking-[0.12em] text-smoke uppercase">kg since start</div>
+            <div className={`text-[22px] font-bold ${lost > 0 ? 'text-moss' : 'text-crimson'}`}>{lost > 0 ? `−${lost}` : `+${-lost}`}</div>
+            <div className="text-[12px] text-smoke">kg since start</div>
           </div>
         )}
       </section>

@@ -73,7 +73,7 @@ export function SettingsPage() {
               Status: {sync.status}
               {sync.lastSync && ` · last synced ${new Date(sync.lastSync).toLocaleString()}`}
             </p>
-            {sync.error && <p className="rounded-2xl border border-crimson/30 bg-crimson/10 px-3 py-2 text-sm text-flame">{sync.error}</p>}
+            {sync.error && <p className="rounded-[14px] bg-ember/15 px-3 py-2 text-sm text-ember">{sync.error}</p>}
             <div className="grid grid-cols-2 gap-2">
               <Button icon="sync" onClick={() => sync.syncNow()}>Sync now</Button>
               <Button variant="danger" onClick={() => sync.disconnect()}>

@@ -15,7 +15,7 @@ export function SyncBadge() {
   const { status } = useSync()
   const l = LABEL[status]
   return (
-    <Link to="/settings" className="panel flex min-h-11 items-center gap-2 rounded-full px-3 text-xs font-semibold text-smoke">
+    <Link to="/settings" className="flex min-h-11 items-center gap-2 rounded-full bg-[#1c1c1e] px-3 text-[13px] font-medium text-smoke">
       <span className={`h-2 w-2 rounded-full ${l.dot}`} />
       {l.text}
       <Icon name="gear" size={16} className="text-bone/80" />

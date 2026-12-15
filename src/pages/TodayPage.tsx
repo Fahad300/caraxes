@@ -6,15 +6,59 @@ import { targets, totalsByDay } from '../modules/diet/targets'
 import { Dragon } from '../modules/rewards/Dragon'
 import { useRewards } from '../modules/rewards/useRewards'
 import { effectiveDay, programDay } from '../modules/training/program'
-import { Embers } from '../ui/Embers'
 import { Icon } from '../ui/icons'
-import { Bar, CountUp, Page, Ring } from '../ui/kit'
+import { CountUp, Page } from '../ui/kit'
 import { SyncBadge } from './SyncBadge'
 import { Timeline } from './Timeline'
 
 function greeting() {
   const h = new Date().getHours()
   return h < 5 ? 'Night watch' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+}
+
+const RING_COLORS = {
+  protein: ['#ff2d55', '#ff6482'],
+  kcal: ['#a4ff00', '#30d158'],
+  sets: ['#00c7ff', '#64d2ff'],
+} as const
+
+function ConcentricRings({ rings, size = 156 }: { rings: { key: keyof typeof RING_COLORS; value: number; max: number }[]; size?: number }) {
+  const stroke = 18
+  const gap = 3
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0 -rotate-90" aria-hidden>
+      <defs>
+        {rings.map((r) => (
+          <linearGradient key={r.key} id={`rg-${r.key}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={RING_COLORS[r.key][0]} />
+            <stop offset="100%" stopColor={RING_COLORS[r.key][1]} />
+          </linearGradient>
+        ))}
+      </defs>
+      {rings.map((r, i) => {
+        const radius = size / 2 - stroke / 2 - i * (stroke + gap)
+        const c = 2 * Math.PI * radius
+        const pct = Math.min(1, r.max ? r.value / r.max : 0)
+        return (
+          <g key={r.key}>
+            <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={RING_COLORS[r.key][0]} strokeOpacity={0.22} strokeWidth={stroke} />
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke={`url(#rg-${r.key})`}
+              strokeWidth={stroke}
+              strokeLinecap="round"
+              strokeDasharray={c}
+              strokeDashoffset={c * (1 - pct)}
+              style={{ transition: 'stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)' }}
+            />
+          </g>
+        )
+      })}
+    </svg>
+  )
 }
 
 function Rings() {
@@ -26,29 +70,36 @@ function Rings() {
   const plan = base && effectiveDay(base, log)
   const target = plan?.exercises.reduce((n, e) => n + e.sets, 0) ?? 0
   const sets = log.of('training.set').filter((s) => s.day === today).length
-  const items = [
-    { label: 'Protein', value: tot.protein, max: t.protein, unit: 'g', tone: tot.protein >= t.protein ? ('moss' as const) : ('gold' as const), to: '/eat' },
-    { label: 'Calories', value: tot.kcal, max: t.kcal, unit: 'kcal', tone: 'ember' as const, to: '/eat' },
-    { label: 'Sets', value: sets, max: target || 1, unit: plan ? `of ${target}` : 'rest day', tone: 'ember' as const, to: '/train' },
+  const rows = [
+    { key: 'protein' as const, label: 'Protein', value: tot.protein, max: t.protein, unit: 'G', to: '/eat' },
+    { key: 'kcal' as const, label: 'Calories', value: tot.kcal, max: t.kcal, unit: 'KCAL', to: '/eat' },
+    { key: 'sets' as const, label: 'Sets', value: sets, max: target, unit: plan ? 'SETS' : 'REST', to: '/train' },
   ]
   return (
-    <section className="panel animate-rise grid grid-cols-3 gap-1 rounded-[22px] px-2 py-4">
-      {items.map((it) => (
-        <Link key={it.label} to={it.to} className="flex flex-col items-center">
-          <Ring value={it.value} max={it.max} size={96} stroke={8} tone={it.tone}>
-            <div>
-              <div className="text-xl leading-none font-extrabold tabular-nums">
-                <CountUp value={it.value} />
-              </div>
-              <div className="mt-0.5 text-[10px] text-smoke">{it.unit}</div>
-            </div>
-          </Ring>
-          <span className="mt-2 text-[10px] font-bold tracking-[0.14em] text-smoke uppercase">{it.label}</span>
-        </Link>
-      ))}
+    <section className="panel animate-rise rounded-[26px] p-4">
+      <h2 className="mb-3 text-[17px] font-semibold text-bone">Activity rings</h2>
+      <div className="flex items-center gap-5">
+        <ConcentricRings rings={rows.map((r) => ({ key: r.key, value: r.value, max: r.max || 1 }))} />
+        <ul className="min-w-0 flex-1 space-y-2.5">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <Link to={r.to} className="block">
+                <div className="text-[15px] font-semibold text-bone">{r.label}</div>
+                <div className="text-[22px] leading-tight font-bold tabular-nums" style={{ color: RING_COLORS[r.key][0] }}>
+                  <CountUp value={r.value} />
+                  {r.max > 0 && <span>/{r.max}</span>}
+                  <span className="ml-0.5 text-[15px]">{r.unit}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }
+
+const STREAK_TINT = ['#ff9f0a', '#ff2d55', '#ffd60a']
 
 export function TodayPage() {
   const modules = useModules()
@@ -56,44 +107,42 @@ export function TodayPage() {
   const today = dayKey()
   const xpToday = r.xpByDay.get(today) ?? 0
   return (
-    <Page title="Caraxes" subtitle={`${greeting()} · ${formatDay(today)}`} action={<SyncBadge />}>
+    <Page title="Today" subtitle={formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' })} action={<SyncBadge />}>
       <Link to="/lair" className="block">
-        <section className="panel panel-hot animate-rise relative overflow-hidden rounded-[26px] p-4">
-          <Embers count={10} />
-          <div className="relative flex items-center gap-2">
-            <div className="-my-2 -ml-3 shrink-0">
-              <Dragon stage={r.stage.index} size={170} progress={r.into / r.span} />
+        <section className="panel animate-rise flex items-center gap-3 rounded-[26px] p-3 pr-4">
+          <div className="grid h-[84px] w-[84px] shrink-0 place-items-center overflow-hidden rounded-[22px] bg-[radial-gradient(circle_at_50%_70%,#5a1020,#1c1c1e_75%)]">
+            <Dragon stage={r.stage.index} size={104} progress={r.into / r.span} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-medium text-smoke">{greeting()}</div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[22px] font-bold tracking-tight text-bone">{r.stage.name}</span>
+              <span className="text-[15px] font-semibold text-smoke">Lv {r.level}</span>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-display text-sm font-semibold tracking-[0.18em] uppercase gold-text">{r.stage.name}</div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-[11px] font-bold tracking-widest text-smoke uppercase">Lv</span>
-                <span className="text-5xl leading-none font-extrabold tracking-tight">
-                  <CountUp value={r.level} />
-                </span>
-              </div>
-              <div className="mt-2 mb-1.5 flex justify-between text-[11px] text-smoke">
-                <span className="font-semibold text-flame">+{xpToday} XP today</span>
-                <span className="tabular-nums">
-                  {r.into}/{r.span}
-                </span>
-              </div>
-              <Bar value={r.into} max={r.span} tone="gold" />
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#3a3a3c]">
+              <div className="h-full rounded-full bg-gradient-to-r from-[#ff2d55] to-[#ff9f0a] transition-[width] duration-700" style={{ width: `${Math.round((r.into / r.span) * 100)}%` }} />
+            </div>
+            <div className="mt-1 flex justify-between text-[12px] text-smoke tabular-nums">
+              <span>+{xpToday} XP today</span>
+              <span>
+                {r.into}/{r.span}
+              </span>
             </div>
           </div>
-          <div className="relative mt-3 grid grid-cols-3 gap-2">
-            {r.streaks.map((s) => (
-              <div key={s.id} className="rounded-2xl bg-black/30 px-2 py-2 text-center">
-                <div className="flex items-center justify-center gap-1 text-lg font-extrabold">
-                  <Icon name="flame" size={16} className={s.days ? 'text-ember drop-shadow-[0_0_4px_#ff5a36]' : 'text-smoke'} />
-                  {s.days}
-                </div>
-                <div className="text-[9px] font-bold tracking-[0.12em] text-smoke uppercase">{s.name.replace(' flame', '')}</div>
-              </div>
-            ))}
-          </div>
+          <Icon name="chevronRight" size={18} className="shrink-0 text-smoke/70" />
         </section>
       </Link>
+
+      <div className="grid grid-cols-3 gap-3">
+        {r.streaks.map((s, i) => (
+          <div key={s.id} className="panel animate-rise rounded-[20px] p-3">
+            <Icon name="flame" size={20} fill={s.days ? STREAK_TINT[i % 3] : 'none'} style={{ color: s.days ? STREAK_TINT[i % 3] : '#8e8e93' }} />
+            <div className="mt-1.5 text-[26px] leading-none font-bold tabular-nums text-bone">{s.days}</div>
+            <div className="mt-1 text-[12px] font-medium text-smoke">{s.name.replace(' flame', '')} streak</div>
+          </div>
+        ))}
+      </div>
+
       <Rings />
       {modules.map((m) => m.TodayCard && <m.TodayCard key={m.id} />)}
       <Timeline />
