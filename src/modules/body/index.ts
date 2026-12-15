@@ -12,4 +12,10 @@ export const bodyModule: AppModule = {
   Page: BodyPage,
   TodayCard: BodyTodayCard,
   rewards: bodyRewards,
+  timeline: (log, day) =>
+    log
+      .of('body.weight')
+      .filter((e) => e.day === day)
+      .slice(-1)
+      .map((e) => ({ id: e.id, at: e.ts, icon: '⚖️', title: 'Weighed in', detail: `${e.payload.kg} kg` })),
 }

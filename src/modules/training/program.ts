@@ -1,3 +1,5 @@
+import type { LogView } from '../../core/useLog'
+
 /**
  * The starting programme, from the December 2026 training plan.
  *
@@ -148,4 +150,36 @@ export function programDayByKey(key: string): ProgramDay | undefined {
 export function exerciseById(id: string): ProgramExercise | undefined {
   for (const d of PROGRAM) for (const e of d.exercises) if (e.id === id) return e
   return undefined
+}
+
+
+/**
+ * The plan for one day as used on screen: the base programme plus any
+ * exercises added in the app, placed with their phase so compounds stay
+ * before isolation.
+ */
+export function effectiveDay(day: ProgramDay, log: LogView): ProgramDay {
+  const added = log.of('training.exerciseAdded').filter((e) => e.payload.session === day.key)
+  if (!added.length) return day
+  const order: Phase[] = ['Warm-up', 'Activation', 'Compound', 'Isolation', 'Core', 'Post-stretch']
+  const custom: (ProgramExercise & { eventId: string })[] = added.map((e) => ({
+    id: e.payload.exercise,
+    name: e.payload.name,
+    phase: e.payload.phase,
+    target: e.payload.target,
+    sets: e.payload.sets,
+    reps: e.payload.reps,
+    perSide: e.payload.perSide,
+    notes: 'Added by you',
+    eventId: e.id,
+  }))
+  const all = [...day.exercises, ...custom]
+  const rank = (e: ProgramExercise) => order.indexOf(e.phase)
+  // Stable sort by phase keeps the plan's own order inside each phase.
+  const exercises = all.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map((x) => x.e)
+  return { ...day, exercises }
+}
+
+export function customEventId(ex: ProgramExercise): string | undefined {
+  return (ex as ProgramExercise & { eventId?: string }).eventId
 }

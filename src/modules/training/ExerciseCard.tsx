@@ -4,7 +4,7 @@ import { useLog } from '../../core/useLog'
 import { Button, NumberField, TextField } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { nextTarget } from './overload'
-import type { ProgramExercise } from './program'
+import { customEventId, type ProgramExercise } from './program'
 import { lastSessionBefore, personalRecords, type SetEvent } from './stats'
 
 export function ExerciseCard({ ex, session, day, onLogged }: { ex: ProgramExercise; session: string; day: string; onLogged: () => void }) {
@@ -105,9 +105,15 @@ export function ExerciseCard({ ex, session, day, onLogged }: { ex: ProgramExerci
         ) : (
           <span />
         )}
-        <button type="button" className="text-xs text-smoke underline-offset-2 active:text-bone" onClick={() => setSwapping((v) => !v)}>
-          Swap machine
-        </button>
+        {customEventId(ex) ? (
+          <button type="button" className="min-h-11 px-1 text-xs text-smoke active:text-blood" onClick={() => remove(customEventId(ex)!)}>
+            Remove exercise
+          </button>
+        ) : (
+          <button type="button" className="min-h-11 px-1 text-xs text-smoke active:text-bone" onClick={() => setSwapping((v) => !v)}>
+            Swap machine
+          </button>
+        )}
       </div>
       {swapping && (
         <div className="mt-2 space-y-2 rounded-xl bg-abyss/60 p-3">

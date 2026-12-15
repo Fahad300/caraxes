@@ -26,6 +26,16 @@ export interface RewardSource {
   streaks?: { id: string; name: string; compute(log: LogView, today: string): number }[]
 }
 
+/** One entry on the Today timeline. */
+export interface TimelineItem {
+  id: string
+  /** ISO time the thing happened or started. */
+  at: string
+  icon: string
+  title: string
+  detail?: string
+}
+
 /**
  * A feature module. Adding a feature means writing one of these and listing
  * it in modules/registry.ts. The core never imports a module directly.
@@ -40,6 +50,8 @@ export interface AppModule {
   /** Optional card for the Today screen. */
   TodayCard?: ComponentType
   rewards?: RewardSource
+  /** What this module contributes to a day's timeline. */
+  timeline?(log: LogView, day: string): TimelineItem[]
 }
 
 export type { AppEvent }

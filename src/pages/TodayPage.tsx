@@ -5,6 +5,7 @@ import { Dragon } from '../modules/rewards/Dragon'
 import { useRewards } from '../modules/rewards/useRewards'
 import { Bar, Card, Page } from '../ui/kit'
 import { SyncBadge } from './SyncBadge'
+import { Timeline } from './Timeline'
 
 function greeting() {
   const h = new Date().getHours()
@@ -53,6 +54,7 @@ export function TodayPage() {
         </Card>
       </Link>
       {modules.map((m) => m.TodayCard && <m.TodayCard key={m.id} />)}
+      <Timeline />
     </Page>
   )
 }

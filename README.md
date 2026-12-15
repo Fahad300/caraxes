@@ -28,8 +28,10 @@ src/
     module.ts           AppModule and RewardSource contracts
     sync/               engine (merge by id, retry on conflict) + GitHub adapter
   modules/
-    training/           5-day plan, set logging, rest timer, overload advice, PRs
+    day/                Start my day: morning check-in (sleep, energy, weight)
+    training/           5-day plan, Start gym clock, custom exercises, set logging, rest timer, overload advice, PRs
     diet/               meals, kcal/protein targets, favourites
+    activity/           sport and activities (padel, badminton, swimming…) with a timer
     body/               weigh-ins and trend
     rewards/            XP, levels, dragon stages, streaks, achievements (the Lair)
     registry.ts         the list of enabled modules
@@ -50,8 +52,8 @@ That gives conflict-free sync (devices exchange events and union them by id), re
      interface EventMap { 'sleep.night': { hours: number } }
    }
    ```
-3. Write its screen, an optional `TodayCard`, and an optional `RewardSource` (XP grants, streaks, achievements).
-4. Add it to `MODULES` in `src/modules/registry.ts`. It appears in the nav, on Today, and in the Lair automatically.
+3. Write its screen, and optionally a `TodayCard`, a `timeline()` for the Today timeline, and a `RewardSource` (XP grants, streaks, achievements).
+4. Add it to `MODULES` in `src/modules/registry.ts`. It appears in the nav, on Today, in the day timeline and in the Lair automatically.
 
 ## Develop
 

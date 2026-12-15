@@ -12,4 +12,9 @@ export const dietModule: AppModule = {
   Page: DietPage,
   TodayCard: DietTodayCard,
   rewards: dietRewards,
+  timeline: (log, day) =>
+    log
+      .of('diet.meal')
+      .filter((e) => e.day === day)
+      .map((e) => ({ id: e.id, at: e.ts, icon: '🍖', title: e.payload.name, detail: `${e.payload.kcal} kcal · ${e.payload.protein} g protein` })),
 }

@@ -59,3 +59,25 @@ export function trainingStreak(log: LogView, today: string): number {
   }
   return n
 }
+
+export interface SessionInfo {
+  session: string
+  startedAt?: string
+  finished?: AppEvent<'training.finished'>
+  sets: SetEvent[]
+}
+
+/** Each plan session touched on `day`: when it started, its sets, and whether it finished. */
+export function sessionsOn(log: LogView, day: string): SessionInfo[] {
+  const by = new Map<string, SessionInfo>()
+  const get = (s: string) => {
+    let v = by.get(s)
+    if (!v) by.set(s, (v = { session: s, sets: [] }))
+    return v
+  }
+  for (const e of log.of('training.started')) if (e.day === day) get(e.payload.session).startedAt ??= e.ts
+  for (const e of log.of('training.set')) if (e.day === day) get(e.payload.session).sets.push(e)
+  for (const e of log.of('training.finished')) if (e.day === day) get(e.payload.session).finished = e
+  for (const v of by.values()) if (!v.startedAt && v.sets.length) v.startedAt = v.sets[0].ts
+  return [...by.values()]
+}

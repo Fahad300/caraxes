@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom'
 import { dayKey, weekday } from '../../core/dates'
 import { useLog } from '../../core/useLog'
 import { Bar, Card } from '../../ui/kit'
-import { programDay } from './program'
+import { effectiveDay, programDay } from './program'
 
 export function TrainingTodayCard() {
   const log = useLog()
   const today = dayKey()
-  const plan = programDay(weekday(today))
+  const base = programDay(weekday(today))
+  const plan = base && effectiveDay(base, log)
   const done = log.of('training.finished').some((f) => f.day === today)
   const sets = log.of('training.set').filter((s) => s.day === today).length
   const target = plan?.exercises.reduce((n, e) => n + e.sets, 0) ?? 0
