@@ -23,8 +23,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`animate-pop flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold shadow-2xl ${
-              t.tone === 'xp' ? 'btn-fire text-white' : t.tone === 'error' ? 'bg-blood text-white' : 'panel text-bone'
+            className={`animate-pop flex items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-semibold shadow-2xl ${
+              t.tone === 'xp' ? 'btn-fire text-white' : t.tone === 'error' ? 'bg-blood text-white' : 'glass text-bone'
             }`}
           >
             {t.tone === 'xp' && <Icon name="flame" size={16} />}

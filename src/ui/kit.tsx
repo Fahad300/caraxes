@@ -140,6 +140,16 @@ export function Bar({ value, max, tone = 'ember' }: { value: number; max: number
   )
 }
 
+const RING_TONES = {
+  ember: ['#ff9f0a', '#ff375f'],
+  gold: ['#ffd60a', '#ff9f0a'],
+  moss: ['#63e6e2', '#30d158'],
+  protein: ['#ff6482', '#ff2d55'],
+  kcal: ['#a4ff00', '#30d158'],
+  sky: ['#64d2ff', '#00c7ff'],
+} as const
+export type RingTone = keyof typeof RING_TONES
+
 /** Animated ring for a single headline measure against a target. */
 export function Ring({
   value,
@@ -153,7 +163,7 @@ export function Ring({
   max: number
   size?: number
   stroke?: number
-  tone?: 'ember' | 'gold' | 'moss'
+  tone?: RingTone
   children?: ReactNode
 }) {
   const r = (size - stroke) / 2
@@ -164,7 +174,7 @@ export function Ring({
     const t = requestAnimationFrame(() => setShown(pct))
     return () => cancelAnimationFrame(t)
   }, [pct])
-  const colors = { ember: ['#ff9f0a', '#ff375f'], gold: ['#ffd60a', '#ff9f0a'], moss: ['#63e6e2', '#30d158'] }[tone]
+  const colors = RING_TONES[tone]
   const gid = `ring-${tone}`
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>

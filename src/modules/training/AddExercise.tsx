@@ -44,19 +44,19 @@ export function AddExercise({ session }: { session: string }) {
   }
 
   return (
-    <div className="panel panel-hot animate-rise space-y-3 rounded-[22px] p-4">
-      <h3 className="font-display text-lg font-bold metal-text">New exercise</h3>
+    <div className="panel animate-rise space-y-3 rounded-[26px] p-4">
+      <h3 className="text-[17px] font-semibold">New exercise</h3>
       <TextField label="Exercise" value={name} onChange={setName} placeholder="Cable lateral raise" />
       <TextField label="Target muscle" value={target} onChange={setTarget} placeholder="Side delts" />
       <div>
-        <span className="mb-1 block text-xs uppercase tracking-wider text-smoke">Type</span>
+        <span className="mb-1.5 block px-1 text-[13px] text-smoke">Type</span>
         <div className="grid grid-cols-4 gap-1.5">
           {PHASES.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => setPhase(p)}
-              className={`min-h-11 rounded-2xl text-xs font-bold ${p === phase ? 'btn-fire text-white' : 'border border-white/8 bg-black/30 text-smoke'}`}
+              className={`min-h-11 rounded-[10px] text-[13px] font-semibold ${p === phase ? 'bg-[#636366] text-white' : 'bg-[#2c2c2e] text-smoke'}`}
             >
               {p}
             </button>
