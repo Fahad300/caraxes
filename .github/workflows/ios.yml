@@ -15,7 +15,12 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-26
+    # GitHub sometimes has no free Mac of one kind, so try both. Either file works.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +62,6 @@ jobs:
           echo "::notice title=App file::$id, iOS $(plutil -extract MinimumOSVersion raw "$app/Info.plist")+, $badges badge pictures, $(du -h Caraxes.ipa | cut -f1 | tr -d ' ')"
       - uses: actions/upload-artifact@v4
         with:
-          name: Caraxes-ipa
+          name: Caraxes-ipa-${{ matrix.mac }}
           path: Caraxes.ipa
           retention-days: 30
