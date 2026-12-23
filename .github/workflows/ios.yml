@@ -42,6 +42,19 @@ jobs:
           mkdir Payload && cp -R "$app" Payload/
           zip -qry Caraxes.ipa Payload
           ls -lh Caraxes.ipa
+      - name: Check the app file
+        run: |
+          rm -rf check && mkdir check && unzip -q Caraxes.ipa -d check
+          app=check/Payload/Caraxes.app
+          id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+          test "$id" = com.fahad300.caraxes
+          test -s "$app/main.jsbundle"
+          lipo -archs "$app/Caraxes" | grep -qw arm64
+          # A free Apple ID can't sign an app that asks for push.
+          if codesign -d --entitlements - "$app" 2>/dev/null | grep -q aps-environment; then exit 1; fi
+          badges=$(find "$app/assets" -path '*badges*' -name '*.png' | wc -l | tr -d ' ')
+          test "$badges" -ge 48
+          echo "::notice title=App file::$id, iOS $(plutil -extract MinimumOSVersion raw "$app/Info.plist")+, $badges badge pictures, $(du -h Caraxes.ipa | cut -f1 | tr -d ' ')"
       - uses: actions/upload-artifact@v4
         with:
           name: Caraxes-ipa
