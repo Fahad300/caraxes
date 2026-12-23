@@ -1,0 +1,123 @@
+# Design System: Caraxes
+
+One dark system for the whole app, built for daily use at the gym and in the
+kitchen. The December 2026 redesign replaced the earlier split between "brand"
+and "functional" palettes. Tokens live in `src/lib/theme.ts`.
+
+## Principles
+
+1. **The next action is one tap away.** Home opens on today's workout. The +
+   button logs water in place and jumps to every other log. Forms open on your
+   last values.
+2. **Readable at arm's length.** Live numbers are large, heavy and tabular.
+   Touch targets are at least 44pt; the ones used mid-set are 48 to 56pt.
+3. **One accent.** Ember means "do this" or "this is progress". Gold means
+   "you earned this" and is never used for anything else.
+4. **Art sets the mood, never the layout.** Artwork sits at the edge of a card
+   or behind a title. It never sits under a number you need to read.
+
+## Colour
+
+| Token | Hex | Use |
+|---|---|---|
+| `functional.background` | `#0B0B0F` | Screen |
+| `functional.elevated` | `#15151C` | Cards (`Panel`) |
+| `functional.raised` | `#1D1D26` | Controls inside a card |
+| `functional.border` | `#2A2A36` | Hairlines, empty tracks |
+| `functional.text` / `textDim` / `textFaint` | `#F2EFE9` / `#A3A3B4` / `#85859A` | Text, by importance |
+| `accent.ember` / `emberBright` | `#FF6B2C` / `#FF9144` | Primary action, progress, selection, text links |
+| `accent.onEmber` | `#160A03` | Text and icons on ember |
+| `accent.emberWash` / `emberLine` | `#1E1410` / `#4A2C1C` | Active set, quick-add buttons |
+| `accent.gold` | `#E0A93B` | Records, rank, earned badges |
+| `dangerText` | `#F87171` | Errors, destructive actions |
+
+## Type
+
+- **Cinzel Bold** through `Display`, for screen, day and exercise names only.
+  Never add `fontWeight` to it.
+- **System font** for everything else. 16pt body, 14pt secondary, 13pt
+  smallest in content (12pt for chart axes and tab labels).
+- Sentence case. No all-caps labels.
+
+## Structure
+
+- Tabs: Home, Exercises, Progress, Profile, with quick log in the middle.
+- Home shows your day as timed activities (`src/lib/plan.ts`); times read as 6:30 PM everywhere.
+- Badge pictures live in `assets/badges`, named after the badge id.
+- `Panel` is the only card. `PrimaryButton` is the one main action on a
+  screen; `Button` is for actions inside a form.
+- The workout shows one exercise at a time. The current set carries the
+  steppers, the rest clock sits above the main button, and tapping a finished
+  set reopens it with its numbers kept.
+- The rest timer survives screen lock through a local notification.
+
+## Charts
+
+One series, one hue. The line's x axis is real time. The latest value is always
+written out, and dragging a finger reads any day. A chart with no data is
+replaced by a sentence, not an empty grid.
+
+## Rewards
+
+Rules live in `src/lib/stats.ts` as pure functions of what was logged, tested
+in `scripts/*.test.mjs`. XP, ranks, badges and records are always derived
+and never stored, so undoing a set takes its XP back too.
+
+### App icon — the winged-dragon mark
+
+The app mark is a red winged dragon coiled in an S-curve on black
+(`assets/brand/caraxes-logo-source.webp`, supplied by the project owner).
+This supersedes the earlier "abstract mark, not a literal dragon" direction
+(serpentine C / scale / ember) — that was a risk note about resembling the
+show's character design, and the owner chose this mark knowingly.
+
+Derived assets, all generated from the source: `icon.png` (iOS/store, on
+the near-black background), `android-icon-foreground/background/monochrome.png`
+(foreground sits inside the 66% safe zone; monochrome is a solid
+silhouette), `splash-icon.png` (transparent; the splash plugin supplies the
+black), `favicon.png`, and `logo.png` for in-app use via
+`src/components/Logo.tsx`.
+
+
+### Onboarding motion
+
+The "no decorative motion" rule below governs the functional UI. Brand screens
+get the following, and nothing else. All of it is state-driven except the two
+one-shot moments.
+
+**Allowed**
+- Direction-aware step transition (forward slides in, back reverses)
+- Progress indicator fill
+- Selection (card or chip select / deselect)
+- Target-date field reveal and collapse
+- Validation error
+- Submit: pending → done
+- Press feedback
+- One-shot: the welcome entrance (once per launch)
+- One-shot: a count-up on the first reveal of the Targets step
+
+**Banned:** loops, parallax, confetti, ambient or background motion, and
+staggered entrances on every step.
+
+**Durations** (`src/lib/motion.ts`)
+
+| Token | ms | Used for |
+|---|---|---|
+| fast | 150 | color changes, selection, press release |
+| base | 220 | reveal / collapse, progress fill |
+| slow | 320 | step transition |
+| entrance | ≤400 | welcome entrance (ceiling) |
+| countUp | ≤600 | Targets count-up (ceiling) |
+
+Press and selection use critically damped springs with overshoot clamped:
+pressed controls settle to 0.97 scale in about 150 ms and never visibly
+overshoot.
+
+**Reduce Motion** (system setting): translate and scale animations are off and
+the one-shot moments are skipped (the count-up shows its final value at once);
+color and opacity changes are instant or 100 ms at most.
+
+**Haptics** (`src/lib/haptics.ts`): selection when a choice changes, a light tap
+on buttons, success / error on submit. Fire-and-forget; never required.
+
+The one other entrance is the finished-workout summary, which plays once.

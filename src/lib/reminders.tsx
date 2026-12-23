@@ -1,0 +1,109 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
+import { router, type Href } from 'expo-router';
+import { useEffect, useMemo } from 'react';
+import { AppState, Linking, Platform } from 'react-native';
+
+import { ensureNotificationPermission } from './notifications';
+import { REMINDER_PREFIX, upcomingReminders, type PlanKind, type Reminder } from './plan';
+import { useNow, usePlan } from './usePlan';
+
+// Where each kind of activity is logged.
+export const PLAN_HREF: Record<PlanKind, Href | null> = {
+  meal: '/meals',
+  workout: '/workout',
+  water: '/water',
+  supplements: '/supplements',
+  weight: '/weight',
+  sleep: '/sleep',
+  other: null,
+};
+
+const SUPPORTED = Platform.OS !== 'web';
+
+// One sync at a time, or two could each add what the other just removed.
+let queue: Promise<void> = Promise.resolve();
+
+function sync(reminders: Reminder[]) {
+  queue = queue
+    .then(async () => {
+      const wanted = new Map(reminders.map((r) => [r.id, r]));
+      for (const { identifier, content } of await Notifications.getAllScheduledNotificationsAsync()) {
+        if (!identifier.startsWith(REMINDER_PREFIX)) continue;
+        const same = wanted.get(identifier);
+        if (same && same.title === content.title && same.body === content.body) wanted.delete(identifier);
+        else await Notifications.cancelScheduledNotificationAsync(identifier);
+      }
+      for (const r of wanted.values()) {
+        await Notifications.scheduleNotificationAsync({
+          identifier: r.id,
+          content: { title: r.title, body: r.body, data: { kind: r.kind }, sound: true },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
+        });
+      }
+    })
+    .catch(() => {
+      // Tried again on the next change, or when the app is next opened.
+    });
+}
+
+const PERMISSION_KEY = ['notificationPermission'];
+
+// Whether the phone lets us remind you, and how to change that.
+export function useReminderPermission() {
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: PERMISSION_KEY,
+    queryFn: async () => {
+      const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+      return { granted: status === 'granted', canAsk: canAskAgain };
+    },
+  });
+
+  // It can be changed in the phone's settings while the app is in the background.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') queryClient.invalidateQueries({ queryKey: PERMISSION_KEY });
+    });
+    return () => sub.remove();
+  }, [queryClient]);
+
+  async function turnOn() {
+    if (data?.canAsk) await ensureNotificationPermission();
+    else await Linking.openSettings();
+    await queryClient.invalidateQueries({ queryKey: PERMISSION_KEY });
+  }
+
+  return { granted: data?.granted ?? null, turnOn };
+}
+
+// Keeps the phone's waiting notifications equal to your plan, and opens the
+// right screen when one is tapped. Mounted once, for as long as the app runs.
+export function PlanReminders({ active }: { active: boolean }) {
+  return SUPPORTED ? <NativeReminders active={active} /> : null;
+}
+
+function NativeReminders({ active }: { active: boolean }) {
+  const plan = usePlan();
+  const { granted } = useReminderPermission();
+  const today = useNow().toDateString();
+
+  // A new list whenever the plan changes or a new day needs adding at the end.
+  const reminders = useMemo(
+    () => (active && plan && today ? upcomingReminders(plan, new Date()) : active ? null : []),
+    [active, plan, today]
+  );
+  useEffect(() => {
+    if (granted && reminders) sync(reminders);
+  }, [granted, reminders]);
+
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!active || !response?.notification.request.identifier.startsWith(REMINDER_PREFIX)) return;
+    const kind = response.notification.request.content.data?.kind as PlanKind;
+    Notifications.clearLastNotificationResponse();
+    router.push(PLAN_HREF[kind] ?? '/day');
+  }, [active, response]);
+
+  return null;
+}

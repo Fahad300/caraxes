@@ -1,0 +1,49 @@
+name: Build iPhone app
+
+# Builds an unsigned .ipa. Sideloadly signs it with a free Apple ID on Windows.
+on:
+  push:
+    branches: [claude/project-thread-qrq51m]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Caraxes.xcworkspace -scheme Caraxes \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee xcodebuild.log | grep -E "error:|warning: .*deprecated target|BUILD|^\*\*" || { tail -80 xcodebuild.log; exit 1; }
+      - name: Package
+        run: |
+          app=build/Build/Products/Release-iphoneos/Caraxes.app
+          test -f "$app/main.jsbundle"
+          mkdir Payload && cp -R "$app" Payload/
+          zip -qry Caraxes.ipa Payload
+          ls -lh Caraxes.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Caraxes-ipa
+          path: Caraxes.ipa
+          retention-days: 30
