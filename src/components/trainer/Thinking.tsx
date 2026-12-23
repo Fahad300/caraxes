@@ -1,11 +1,12 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { accent, functional, spacing } from '../../lib/theme';
+import { functional, spacing } from '../../lib/theme';
+import { FlameFace } from './FlameFace';
 
 export function Thinking({ label }: { label: string }) {
   return (
     <View style={styles.row} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={accent.ember} />
+      <FlameFace width={33} busy />
       <Text style={styles.text}>{label}</Text>
     </View>
   );

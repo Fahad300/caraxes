@@ -17,6 +17,7 @@ import { friendlyDate } from '../../lib/dates';
 import { useHistory } from '../../lib/history';
 import { daysAgo, personalRecords, strengthTrend, weeklyVolume } from '../../lib/stats';
 import { accent, functional, spacing } from '../../lib/theme';
+import { FLAME_ROOM_TABS } from '../../lib/trainer/flame';
 import { useWeekProgress } from '../../lib/useWeekProgress';
 
 const RANGES = [
@@ -225,7 +226,7 @@ function Change({ value, unit, upIsGood }: { value: number | null; unit: string;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: functional.background },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 16, gap: spacing.md },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: FLAME_ROOM_TABS, gap: spacing.md },
   flex: { flex: 1 },
   card: { gap: spacing.md },
   week: { gap: spacing.md, paddingVertical: 14 },

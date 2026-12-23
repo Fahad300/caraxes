@@ -19,6 +19,7 @@ import { setSetupOpen } from '../../lib/setup';
 import { badgeProgress, isEarned } from '../../lib/badges';
 import { currentStreak, levelFor, loggedDays, muscleLoad, totalXp } from '../../lib/stats';
 import { accent, functional, spacing } from '../../lib/theme';
+import { FLAME_ROOM_TABS } from '../../lib/trainer/flame';
 import { useBadges, useTargets } from '../../lib/useBadges';
 
 const open = (href: Href) => () => router.push(href);
@@ -137,7 +138,7 @@ function Fact({ value, label }: { value: number; label: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: functional.background },
-  content: { paddingBottom: spacing.xxl + 16 },
+  content: { paddingBottom: FLAME_ROOM_TABS },
   hero: { height: 350, justifyContent: 'flex-end', overflow: 'hidden' },
   warrior: { position: 'absolute', right: 0, top: 30, width: 230, height: 488, resizeMode: 'contain' },
   heroText: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, width: '64%', gap: spacing.xs },

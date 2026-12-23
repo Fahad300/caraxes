@@ -11,6 +11,7 @@ import { friendlyDate } from '../lib/dates';
 import { selection, success } from '../lib/haptics';
 import { todayKey, useDeleteSleep, useLogSleep, useSleepLogs } from '../lib/sleep';
 import { dangerText, functional, radius, spacing } from '../lib/theme';
+import { FLAME_ROOM } from '../lib/trainer/flame';
 import { DAY_MINUTES as DAY, clockTime, formatTime, minuteOfDay } from '../lib/time';
 
 const STEP = 15;
@@ -173,7 +174,7 @@ function TimeControl({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: functional.background },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.sm },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: FLAME_ROOM + spacing.xxl, gap: spacing.sm },
   header: { gap: spacing.lg, marginBottom: spacing.xs },
   art: { width: '100%', height: 176, resizeMode: 'contain' },
   summary: { alignItems: 'center', marginTop: -spacing.lg },

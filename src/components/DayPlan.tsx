@@ -9,6 +9,7 @@ import { PlanSheet } from './PlanSheet';
 import { RemindersPrompt } from './RemindersPrompt';
 import { dayProgress, type PlanEntry } from '../lib/plan';
 import { functional, spacing } from '../lib/theme';
+import { FLAME_ROOM_TABS } from '../lib/trainer/flame';
 import { useTodayPlan } from '../lib/usePlan';
 
 // All of today: every activity in time order, and the place to add to it.
@@ -21,7 +22,7 @@ export function DayPlan({ bottomInset }: { bottomInset: number }) {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: bottomInset + spacing.xxl }]}
+      contentContainerStyle={[styles.content, { paddingBottom: bottomInset + FLAME_ROOM_TABS }]}
     >
       {entries.length > 0 ? (
         <>

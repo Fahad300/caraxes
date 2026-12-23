@@ -15,6 +15,7 @@ import { success } from '../lib/haptics';
 import { LIMITS } from '../lib/onboarding';
 import { useProfile } from '../lib/profile';
 import { dangerText, functional, spacing } from '../lib/theme';
+import { FLAME_ROOM } from '../lib/trainer/flame';
 import { average } from '../lib/weight';
 
 const FIRST_WEIGHT_KG = 75;
@@ -157,7 +158,7 @@ export default function WeightScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: functional.background },
-  list: { padding: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.sm },
+  list: { padding: spacing.lg, paddingBottom: FLAME_ROOM + spacing.xxl, gap: spacing.sm },
   header: { gap: spacing.md, marginBottom: spacing.xs },
   form: { gap: spacing.lg },
   card: { gap: spacing.md },

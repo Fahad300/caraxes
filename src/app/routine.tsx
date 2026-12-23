@@ -26,6 +26,7 @@ import {
   type RoutineExercise,
 } from '../lib/routine';
 import { dangerText, functional, radius, spacing } from '../lib/theme';
+import { FLAME_ROOM } from '../lib/trainer/flame';
 
 export default function RoutineScreen() {
   const routine = useActiveRoutine();
@@ -276,7 +277,7 @@ function ExerciseRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: functional.background },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, gap: spacing.md, paddingBottom: FLAME_ROOM + spacing.xxl },
   card: {
     backgroundColor: functional.elevated,
     borderRadius: radius.xl,

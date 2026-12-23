@@ -9,6 +9,7 @@ import { PrimaryButton } from './onboarding/PrimaryButton';
 import { WeekStrip } from './WeekStrip';
 import { useActiveRoutine } from '../lib/routine';
 import { functional, spacing } from '../lib/theme';
+import { FLAME_ROOM_TABS } from '../lib/trainer/flame';
 import { useWeekProgress } from '../lib/useWeekProgress';
 import { todayWeekday } from '../lib/week';
 import { useDaySession, useWeekSets } from '../lib/workout';
@@ -103,7 +104,7 @@ export function TrainingWeek({ bottomInset }: { bottomInset: number }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: functional.background },
-  content: { padding: spacing.lg, paddingTop: spacing.sm, gap: 10 },
+  content: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: FLAME_ROOM_TABS, gap: 10 },
   dayHeader: { gap: 4, marginTop: spacing.md, marginBottom: spacing.xs },
   meta: { color: functional.textDim, fontSize: 15, lineHeight: 21 },
   rest: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xxl },

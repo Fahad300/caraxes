@@ -17,6 +17,7 @@ import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 import { foodNutrients, useCreateFood, useFoods, useLogFood, type Food } from '../../lib/foods';
 import { accent, dangerText, functional, radius, spacing } from '../../lib/theme';
+import { FLAME_ROOM } from '../../lib/trainer/flame';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
   createForm: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
   half: { flex: 1 },
-  list: { padding: spacing.md, gap: spacing.sm },
+  list: { padding: spacing.md, paddingBottom: FLAME_ROOM + spacing.xxl, gap: spacing.sm },
   card: { backgroundColor: functional.elevated, borderRadius: radius.lg, borderWidth: 1, borderColor: functional.border, padding: spacing.md, gap: spacing.md },
   cardSelected: { backgroundColor: accent.emberWash, borderColor: accent.emberLine },
   cardHeader: { minHeight: 44, justifyContent: 'center' },

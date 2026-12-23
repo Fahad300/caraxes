@@ -30,6 +30,7 @@ import { WEEKDAY_LONG } from '../../lib/routine';
 import { useLatestSleep } from '../../lib/sleep';
 import { currentStreak, loggedDays } from '../../lib/stats';
 import { accent, emberGradient, functional, radius, spacing } from '../../lib/theme';
+import { FLAME_ROOM_TABS } from '../../lib/trainer/flame';
 import { useNow } from '../../lib/usePlan';
 import { useToday } from '../../lib/useToday';
 import { todayWeekday } from '../../lib/week';
@@ -290,7 +291,7 @@ function TodayCard({ today }: { today: ReturnType<typeof useToday> }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: functional.background },
-  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 12, gap: 10 },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: FLAME_ROOM_TABS, gap: 10 },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
   emblem: { width: 50, height: 46, resizeMode: 'contain' },

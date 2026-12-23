@@ -65,6 +65,15 @@ replaced by a sentence, not an empty grid.
 
 - Its name is The Flame, on every screen and in notifications. Say once, at
   setup, that it is an AI. In the code it is still `trainer`.
+- It floats over the app (`FloatingFlame`, drawn once in the root layout) and
+  opens the trainer. It rests above the tab bar at the left edge, away from row buttons, and can be
+  dragged along either side. It steps aside for its own screens, a workout,
+  setup, sheets, the keyboard and screens with a button fixed to the bottom
+  (`src/lib/trainer/flame.ts`). End every scrolling screen it shows on with
+  `FLAME_ROOM_TABS` or `FLAME_ROOM`, so the last row is never under it.
+- `FlameFace` is the one looping animation in the app, asked for by the owner:
+  it hovers, light runs along its circuits, and it quickens while it waits for
+  an answer. Reduce Motion keeps it still. Don't loop anything else.
 - The daily score is worked out by the app (`src/lib/score.ts`), never by the
   AI. What a day is measured against is kept once the day is over, so changing
   the plan never rewrites an old score.

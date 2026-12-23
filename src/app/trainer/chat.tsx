@@ -5,6 +5,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConnectCard } from '../../components/trainer/ConnectCard';
+import { FlameFace } from '../../components/trainer/FlameFace';
 import { SuggestionCard } from '../../components/trainer/SuggestionCard';
 import { Thinking } from '../../components/trainer/Thinking';
 import { tap } from '../../lib/haptics';
@@ -84,6 +85,9 @@ export default function ChatScreen() {
       >
         {messages.length === 0 && !send.isPending ? (
           <View style={styles.starters}>
+            <View style={styles.face}>
+              <FlameFace width={96} rig />
+            </View>
             <Text style={styles.intro}>The Flame can see your workouts, meals, water, sleep and weight. Try one of these, or ask your own.</Text>
             {STARTERS.map((s) => (
               <Pressable
@@ -167,6 +171,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   starters: { gap: spacing.sm },
+  face: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.xxl },
   intro: { color: functional.textDim, fontSize: 16, lineHeight: 23, marginBottom: spacing.sm },
   starter: {
     minHeight: 52,

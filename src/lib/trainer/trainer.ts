@@ -246,6 +246,7 @@ export const useWorkoutNote = (sessionId: string) => useNote<WorkoutNote>(workou
 export function useWriteWorkoutNote(sessionId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['trainer', workoutKey(sessionId)],
     mutationFn: async (data: TrainerData) => {
       const day = data.sessions.find((s) => s.id === sessionId)?.day ?? localDateKey(new Date());
       const { raw, suggestions } = await ask(workoutAsk(data, day), data);
@@ -287,6 +288,7 @@ export function useMessages() {
 export function useSendMessage() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: ['trainer', 'chat'],
     mutationFn: async ({ text, data }: { text: string; data: TrainerData }) => {
       const before = queryClient.getQueryData<Message[]>(MESSAGES) ?? [];
       const askedAt = new Date().toISOString();

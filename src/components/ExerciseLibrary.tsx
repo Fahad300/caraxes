@@ -13,6 +13,7 @@ import { CATALOG_EXERCISES } from '../lib/local/catalog';
 import { useActiveRoutine } from '../lib/routine';
 import { personalRecords } from '../lib/stats';
 import { accent, functional, radius, spacing } from '../lib/theme';
+import { FLAME_ROOM_TABS } from '../lib/trainer/flame';
 
 const FILTERS = ['All', 'Push', 'Pull', 'Legs', 'Core', 'Stretch'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, minHeight: 48, color: functional.text, fontSize: 16 },
   filterRow: { flexGrow: 0 },
   filters: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 16 },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: FLAME_ROOM_TABS },
   recovery: {
     height: 104,
     justifyContent: 'center',

@@ -23,6 +23,7 @@ import {
   VITAMIN_D_TEST_DATE,
 } from '../lib/supplements';
 import { accent, dangerText, functional, radius, spacing } from '../lib/theme';
+import { FLAME_ROOM } from '../lib/trainer/flame';
 
 const MS_PER_WEEK = 1000 * 60 * 60 * 24 * 7;
 const weeksSince = (date: string) => (Date.now() - new Date(date).getTime()) / MS_PER_WEEK;
@@ -199,7 +200,7 @@ export default function SupplementsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: functional.background },
-  list: { padding: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.sm },
+  list: { padding: spacing.lg, paddingBottom: FLAME_ROOM + spacing.xxl, gap: spacing.sm },
   header: { gap: spacing.md, marginBottom: spacing.sm },
   count: { color: functional.text, fontSize: 40, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   countLabel: { color: functional.textDim, fontSize: 17, fontWeight: '600', letterSpacing: 0 },

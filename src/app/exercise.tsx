@@ -15,6 +15,7 @@ import { useHistory } from '../lib/history';
 import { useActiveRoutine } from '../lib/routine';
 import { personalRecords, strengthTrend } from '../lib/stats';
 import { accent, functional, spacing } from '../lib/theme';
+import { FLAME_ROOM } from '../lib/trainer/flame';
 
 // One movement: how to do it, and how you've been doing at it.
 export default function ExerciseScreen() {
@@ -39,7 +40,7 @@ export default function ExerciseScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + FLAME_ROOM }]}
     >
       <ExerciseHero images={meta.images} name={name} playing />
 

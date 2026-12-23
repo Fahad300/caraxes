@@ -12,6 +12,7 @@ import { success } from '../lib/haptics';
 import { parseNumber } from '../lib/onboarding';
 import { useProfile } from '../lib/profile';
 import { accent, dangerText, functional, radius, spacing } from '../lib/theme';
+import { FLAME_ROOM } from '../lib/trainer/flame';
 import { clockTime } from '../lib/time';
 
 const QUICK_ADD_ML = [250, 500, 750];
@@ -137,7 +138,7 @@ export default function WaterScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: functional.background },
-  list: { padding: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.sm },
+  list: { padding: spacing.lg, paddingBottom: FLAME_ROOM + spacing.xxl, gap: spacing.sm },
   header: { gap: spacing.xl, marginBottom: spacing.xs },
   ring: { alignItems: 'center', gap: spacing.md },
   remaining: { color: functional.textDim, fontSize: 16, fontWeight: '600' },

@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button } from '../components/Button';
+import { FloatingFlame } from '../components/trainer/FloatingFlame';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { useProfile } from '../lib/profile';
 import { queryClient } from '../lib/queryClient';
@@ -118,6 +119,7 @@ function RootNavigator() {
       {/* After the Stack, so a tapped reminder has somewhere to go. */}
       <PlanReminders active={onboarded} />
       {onboarded ? <DayKeeper /> : null}
+      {onboarded ? <FloatingFlame /> : null}
     </>
   );
 }

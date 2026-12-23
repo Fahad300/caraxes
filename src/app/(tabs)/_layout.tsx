@@ -5,10 +5,12 @@ import { StyleSheet, View } from 'react-native';
 import { QuickLog } from '../../components/QuickLog';
 import { TabBar } from '../../components/TabBar';
 import { functional } from '../../lib/theme';
+import { useCoverFlame } from '../../lib/trainer/flame';
 
 export default function TabsLayout() {
   const [quickLogOpen, setQuickLogOpen] = useState(false);
   const closeQuickLog = useCallback(() => setQuickLogOpen(false), []);
+  useCoverFlame(quickLogOpen);
 
   return (
     <View style={styles.root}>

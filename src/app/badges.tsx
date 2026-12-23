@@ -6,6 +6,7 @@ import { ProgressBar } from '../components/ProgressBar';
 import { SectionTitle } from '../components/SectionTitle';
 import { BADGE_GROUPS, isEarned } from '../lib/badges';
 import { functional, spacing } from '../lib/theme';
+import { FLAME_ROOM } from '../lib/trainer/flame';
 import { useBadges } from '../lib/useBadges';
 
 // The whole collection, group by group.
@@ -17,7 +18,7 @@ export default function BadgesScreen() {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + FLAME_ROOM }]}
     >
       <View style={styles.summary}>
         <Text style={styles.count}>
