@@ -1,26 +1,22 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { PlanEntry } from '../lib/plan';
 import { accent, functional, spacing } from '../lib/theme';
 import { useTodayPlan } from '../lib/usePlan';
 import { Button } from './Button';
 import { Panel } from './Panel';
-import { PlanRow } from './PlanRow';
 import { PlanSheet } from './PlanSheet';
 import { RemindersPrompt } from './RemindersPrompt';
+import { SunPath } from './SunPath';
 
-const SHOWN = 4;
-
-// The part of your day that matters now: what just was, what's next, and the
-// two after it.
+// Your day on Home: everything along the path of the sun, what's next in the
+// middle.
 export function DayCard() {
   const { ready, day, entries, nowMinute, next } = useTodayPlan();
   const [open, setOpen] = useState<PlanEntry | null>(null);
 
-  const from = next ? entries.indexOf(next) - 1 : entries.length - SHOWN;
-  const start = Math.max(0, Math.min(from, entries.length - SHOWN));
   const done = entries.filter((e) => e.status === 'done').length;
 
   if (!ready) return null;
@@ -29,7 +25,7 @@ export function DayCard() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Your day, ${done} of ${entries.length} done. See all of it`}
-        onPress={() => router.push('/day')}
+        onPress={() => router.push({ pathname: '/plan', params: { show: 'day' } })}
         style={styles.header}
       >
         <Text style={styles.title}>Your day</Text>
@@ -40,20 +36,9 @@ export function DayCard() {
       </Pressable>
 
       {entries.length === 0 ? (
-        <Button label="Plan your day" variant="secondary" onPress={() => router.push('/day')} />
+        <Button label="Plan your day" variant="secondary" onPress={() => router.push({ pathname: '/plan', params: { show: 'day' } })} />
       ) : (
-        <View>
-          {entries.slice(start, start + SHOWN).map((e) => (
-            <PlanRow
-              key={e.item.id}
-              entry={e}
-              day={day}
-              nowMinute={nowMinute}
-              isNext={e === next}
-              onPress={() => setOpen(e)}
-            />
-          ))}
-        </View>
+        <SunPath day={day} entries={entries} nowMinute={nowMinute} next={next} onOpen={setOpen} />
       )}
 
       <RemindersPrompt />

@@ -17,9 +17,11 @@ export default function TabsLayout() {
         tabBar={(props) => <TabBar {...props} onQuickLog={() => setQuickLogOpen(true)} />}
       >
         <Tabs.Screen name="index" options={{ title: 'Home' }} />
-        <Tabs.Screen name="exercises" options={{ title: 'Exercises' }} />
+        <Tabs.Screen name="plan" options={{ title: 'Routine' }} />
         <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
         <Tabs.Screen name="me" options={{ title: 'Profile' }} />
+        {/* Leads into the Routine tab; it has no button of its own. */}
+        <Tabs.Screen name="exercises" options={{ href: null }} />
       </Tabs>
       <QuickLog open={quickLogOpen} onClose={closeQuickLog} />
     </View>

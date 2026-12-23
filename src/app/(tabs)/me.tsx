@@ -26,9 +26,6 @@ const open = (href: Href) => () => router.push(href);
 const LINKS: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void }[] = [
   { label: 'Details and targets', icon: 'options-outline', onPress: open('/profile') },
   { label: 'Go through setup again', icon: 'refresh-outline', onPress: () => setSetupOpen(true) },
-  { label: 'Your day and reminders', icon: 'time-outline', onPress: open('/day') },
-  { label: 'Training week', icon: 'calendar-outline', onPress: open('/workout') },
-  { label: 'Routine', icon: 'barbell-outline', onPress: open('/routine') },
   { label: 'Supplements', icon: 'medkit-outline', onPress: open('/supplements') },
   { label: 'Erase data', icon: 'trash-outline', onPress: open('/delete-account') },
 ];

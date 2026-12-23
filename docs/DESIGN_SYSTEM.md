@@ -41,8 +41,9 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
 
 ## Structure
 
-- Tabs: Home, Exercises, Progress, Profile, with quick log in the middle.
-- Home shows your day as timed activities (`src/lib/plan.ts`); times read as 6:30 PM everywhere.
+- Tabs: Home, Routine, Progress, Profile, with quick log in the middle. Routine
+  holds your day, the training week and the exercise library.
+- Home shows your day along the path of the sun (`SunPath`, `src/lib/plan.ts`); times read as 6:30 PM everywhere.
 - Badge pictures live in `assets/badges`, named after the badge id.
 - `Panel` is the only card. `PrimaryButton` is the one main action on a
   screen; `Button` is for actions inside a form.

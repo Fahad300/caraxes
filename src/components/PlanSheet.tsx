@@ -149,6 +149,11 @@ function Move({ entry, day, onEdit, onClose }: { entry: PlanEntry; day: string; 
           />
         ) : null}
         <LinkRow
+          label={status === 'done' ? 'Mark as not done' : 'Mark as done'}
+          icon={status === 'done' ? 'ellipse-outline' : 'checkmark-circle-outline'}
+          onPress={() => change.mutate({ item_id: item.id, day, status: status === 'done' ? null : 'done' }, saved)}
+        />
+        <LinkRow
           label={status === 'skipped' ? 'Bring it back today' : 'Skip it today'}
           icon={status === 'skipped' ? 'arrow-undo-outline' : 'play-skip-forward-outline'}
           onPress={() => change.mutate({ item_id: item.id, day, status: status === 'skipped' ? null : 'skipped' }, saved)}

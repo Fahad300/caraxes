@@ -11,7 +11,7 @@ type Glyph = keyof typeof Ionicons.glyphMap;
 
 const ICONS: Record<string, [idle: Glyph, active: Glyph]> = {
   index: ['home-outline', 'home'],
-  exercises: ['barbell-outline', 'barbell'],
+  plan: ['calendar-outline', 'calendar'],
   progress: ['trending-up-outline', 'trending-up'],
   me: ['person-outline', 'person'],
 };
@@ -24,10 +24,10 @@ interface Props extends BottomTabBarProps {
 export function TabBar({ state, descriptors, navigateToTab, emitter, insets, onQuickLog }: Props) {
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom - 6, 10) }]}>
-      {state.routes.map((route, index) => {
-        const focused = state.index === index;
+      {state.routes.filter((route) => route.name in ICONS).map((route, index) => {
+        const focused = state.routes[state.index].key === route.key;
         const label = descriptors[route.key].options.title ?? route.name;
-        const [idle, active] = ICONS[route.name] ?? ICONS.index;
+        const [idle, active] = ICONS[route.name];
         return (
           <Fragment key={route.key}>
             {index === 2 ? (

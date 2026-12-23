@@ -10,13 +10,13 @@ import { Display } from '../../components/Display';
 import { EmptyState } from '../../components/EmptyState';
 import { Panel } from '../../components/Panel';
 import { SectionTitle } from '../../components/SectionTitle';
+import { Segments } from '../../components/Segments';
 import { WeekPips } from '../../components/WeekPips';
 import { todayKey } from '../../lib/data';
 import { friendlyDate } from '../../lib/dates';
-import { selection } from '../../lib/haptics';
 import { useHistory } from '../../lib/history';
 import { daysAgo, personalRecords, strengthTrend, weeklyVolume } from '../../lib/stats';
-import { accent, functional, radius, spacing } from '../../lib/theme';
+import { accent, functional, spacing } from '../../lib/theme';
 import { useWeekProgress } from '../../lib/useWeekProgress';
 
 const RANGES = [
@@ -95,25 +95,11 @@ export default function ProgressTab() {
         </Panel>
       ) : null}
 
-      <View style={styles.ranges} accessibilityRole="radiogroup">
-        {RANGES.map((r) => {
-          const on = r.label === range.label;
-          return (
-            <Pressable
-              key={r.label}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on, checked: on }}
-              onPress={() => {
-                selection();
-                setRange(r);
-              }}
-              style={[styles.range, on && styles.rangeOn]}
-            >
-              <Text style={[styles.rangeText, on && styles.rangeTextOn]}>{r.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segments
+        options={RANGES.map((r) => ({ value: r.label, label: r.label }))}
+        value={range.label}
+        onChange={(label) => setRange(RANGES.find((r) => r.label === label) ?? RANGES[1])}
+      />
 
       {isPending ? null : lifts.length === 0 && history.weights.length === 0 ? (
         <EmptyState
@@ -241,18 +227,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: functional.background },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + 16, gap: spacing.md },
   flex: { flex: 1 },
-  ranges: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: radius.lg,
-    backgroundColor: functional.elevated,
-    borderWidth: 1,
-    borderColor: functional.border,
-  },
-  range: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
-  rangeOn: { backgroundColor: '#33333F' },
-  rangeText: { color: functional.textDim, fontSize: 14, fontWeight: '600' },
-  rangeTextOn: { color: functional.text, fontWeight: '700' },
   card: { gap: spacing.md },
   week: { gap: spacing.md, paddingVertical: 14 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },

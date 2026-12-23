@@ -93,6 +93,39 @@ export function untilText(minute: number, nowMinute: number): string {
   return `in ${[hours ? `${hours} h` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' ')}`;
 }
 
+export interface SunPath {
+  start: number; // the minutes the arc rises and sets at
+  end: number;
+  at: number[]; // where each activity sits along the arc, 0 to 1
+  now: number;
+}
+
+const EDGE = 0.08; // keeps activities off the horizon
+
+// Lays a day out along an arc. Activities sit at their time, pushed apart to at
+// least `gap` where they would overlap, and "now" is placed between its
+// neighbours, so it never appears past something that is still to come.
+export function sunPath(entries: PlanEntry[], nowMinute: number, gap: number): SunPath {
+  const minutes = entries.map((e) => e.minute);
+  const start = Math.max(0, Math.floor((Math.min(11 * 60, ...minutes) - 30) / 60) * 60);
+  const end = Math.min(DAY_MINUTES, Math.ceil((Math.max(20 * 60, ...minutes) + 30) / 60) * 60);
+
+  const last = minutes.length - 1;
+  const apart = Math.min(gap, (1 - 2 * EDGE) / Math.max(1, last));
+  const at = minutes.map((m) => (m - start) / (end - start));
+  for (let i = 0; i <= last; i += 1) at[i] = Math.max(at[i], i === 0 ? EDGE : at[i - 1] + apart);
+  for (let i = last; i >= 0; i -= 1) at[i] = Math.min(at[i], i === last ? 1 - EDGE : at[i + 1] - apart);
+
+  const points = [[start, 0], ...minutes.map((m, i) => [m, at[i]]), [end, 1]];
+  const after = points.findIndex(([m]) => m > nowMinute);
+  let now = after === -1 ? 1 : 0;
+  if (after > 0) {
+    const [[m0, p0], [m1, p1]] = [points[after - 1], points[after]];
+    now = p0 + ((nowMinute - m0) / (m1 - m0)) * (p1 - p0);
+  }
+  return { start, end, at, now };
+}
+
 export interface Reminder {
   id: string;
   at: Date;
