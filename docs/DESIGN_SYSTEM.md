@@ -93,21 +93,17 @@ Rules live in `src/lib/stats.ts` as pure functions of what was logged, tested
 in `scripts/*.test.mjs`. XP, ranks, badges and records are always derived
 and never stored, so undoing a set takes its XP back too.
 
-### App icon — the winged-dragon mark
+### App icon and onboarding art
 
-The app mark is a red winged dragon coiled in an S-curve on black
-(`assets/brand/caraxes-logo-source.webp`, supplied by the project owner).
-This supersedes the earlier "abstract mark, not a literal dragon" direction
-(serpentine C / scale / ember) — that was a risk note about resembling the
-show's character design, and the owner chose this mark knowingly.
+The app icon is the dragon with the dumbbell in flames, supplied by the project
+owner (2026-12-23), cut out of its frame: iOS rounds the corners itself, so
+`icon.png` is a full square with no transparency. From the same cut-out:
+`splash-icon.png` and `logo.png` (transparent), `favicon.png` and the
+`android-icon-*` set.
 
-Derived assets, all generated from the source: `icon.png` (iOS/store, on
-the near-black background), `android-icon-foreground/background/monochrome.png`
-(foreground sits inside the 66% safe zone; monochrome is a solid
-silhouette), `splash-icon.png` (transparent; the splash plugin supplies the
-black), `favicon.png`, and `logo.png` for in-app use via
-`src/components/Logo.tsx`.
-
+Onboarding carries the owner's painted face (`assets/onboarding/face.jpg`)
+through `FaceArt.tsx`: full screen on Welcome, and only the eye across the top of
+each step. Words never sit on the bright part; it fades to black under them.
 
 ### Onboarding motion
 

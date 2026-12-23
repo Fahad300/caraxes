@@ -5,8 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Display } from '../components/Display';
-import { EmberGlow } from '../components/EmberGlow';
-import { Logo } from '../components/Logo';
+import { FaceBackdrop } from '../components/onboarding/FaceArt';
 import { PrimaryButton } from '../components/onboarding/PrimaryButton';
 import { duration, easeOut, useMotion } from '../lib/motion';
 import { brand, functional, spacing } from '../lib/theme';
@@ -38,15 +37,12 @@ export default function Welcome() {
         { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xxl },
       ]}
     >
-      <EmberGlow id="welcomeGlow" height={520} opacity={0.22} />
+      <FaceBackdrop />
       <Animated.View style={[styles.hero, reduced ? null : heroStyle]}>
-        <Logo size={240} />
-        <Display size={42} style={styles.wordmark} accessibilityRole="header">
+        <Display size={52} accessibilityRole="header">
           Caraxes
         </Display>
-        <Text style={styles.tagline}>
-          Train, eat, sleep, and watch the numbers climb.
-        </Text>
+        <Text style={styles.tagline}>Train, eat, sleep, and watch the numbers climb.</Text>
       </Animated.View>
 
       <View style={styles.actions}>
@@ -62,12 +58,11 @@ const styles = StyleSheet.create({
     backgroundColor: brand.black,
     paddingHorizontal: spacing.xxl,
   },
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  wordmark: { marginTop: spacing.md },
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm, paddingBottom: 36 },
   tagline: {
-    color: functional.textDim,
-    fontSize: 16,
-    lineHeight: 22,
+    color: functional.text,
+    fontSize: 17,
+    lineHeight: 24,
     textAlign: 'center',
     maxWidth: 280,
   },
