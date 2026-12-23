@@ -93,9 +93,9 @@ function RootNavigator() {
           />
           <Stack.Screen name="exercise" options={{ title: '' }} />
           <Stack.Screen name="day" options={{ title: 'Your day' }} />
-          <Stack.Screen name="trainer/index" options={{ title: 'Your trainer' }} />
-          <Stack.Screen name="trainer/chat" options={{ title: 'Ask your trainer' }} />
-          <Stack.Screen name="trainer/setup" options={{ title: 'Trainer settings' }} />
+          <Stack.Screen name="trainer/index" options={{ title: 'The Flame' }} />
+          <Stack.Screen name="trainer/chat" options={{ title: 'Ask The Flame' }} />
+          <Stack.Screen name="trainer/setup" options={{ title: 'The Flame' }} />
           <Stack.Screen name="badges" options={{ title: 'Badges' }} />
           <Stack.Screen name="routine" options={{ title: 'Routine' }} />
           <Stack.Screen name="meals" options={{ headerShown: false }} />

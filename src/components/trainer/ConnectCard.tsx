@@ -9,12 +9,12 @@ import { Panel } from '../Panel';
 export function ConnectCard() {
   return (
     <Panel style={styles.card}>
-      <Text style={styles.title}>Meet your AI trainer</Text>
+      <Text style={styles.title}>Meet The Flame</Text>
       <Text style={styles.text}>
-        It reads your logs, reviews your day and answers your questions. It needs a free key from Google, which takes about
-        two minutes to get.
+        Your AI trainer. It reads your logs, reviews your day and answers your questions. It needs a free key from Google,
+        which takes about two minutes to get.
       </Text>
-      <Button label="Set up your trainer" onPress={() => router.push('/trainer/setup')} />
+      <Button label="Set up The Flame" onPress={() => router.push('/trainer/setup')} />
     </Panel>
   );
 }

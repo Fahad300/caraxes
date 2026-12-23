@@ -86,6 +86,10 @@ test('the trainer is told the logs and the score, and nothing that identifies yo
   assert.doesNotMatch(text, /undefined|NaN|null|\bs1\b/);
 });
 
+test('it knows its name, and that it is an AI', () => {
+  assert.match(reviewAsk(DATA, WED, null).system, /You are The Flame, the AI personal trainer/);
+});
+
 test('an empty app still makes a sensible brief', () => {
   const none = { sessions: [], sets: [], foods: [], water: [], sleep: [], weights: [], supplements: [], supplementLogs: [], kept: {}, routine: [] };
   const profile = Object.fromEntries(Object.keys(DATA.profile).map((k) => [k, null]));

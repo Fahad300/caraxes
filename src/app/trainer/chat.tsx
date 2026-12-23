@@ -84,7 +84,7 @@ export default function ChatScreen() {
       >
         {messages.length === 0 && !send.isPending ? (
           <View style={styles.starters}>
-            <Text style={styles.intro}>Your trainer can see your workouts, meals, water, sleep and weight. Try one of these, or ask your own.</Text>
+            <Text style={styles.intro}>The Flame can see your workouts, meals, water, sleep and weight. Try one of these, or ask your own.</Text>
             {STARTERS.map((s) => (
               <Pressable
                 key={s}
@@ -130,7 +130,7 @@ export default function ChatScreen() {
         <TextInput
           value={draft}
           onChangeText={setDraft}
-          placeholder="Ask your trainer"
+          placeholder="Ask The Flame"
           placeholderTextColor={functional.textFaint}
           selectionColor={accent.ember}
           accessibilityLabel="Your question"

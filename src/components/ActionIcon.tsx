@@ -7,7 +7,7 @@ const GLYPHS = {
   save: 'checkmark-outline',
   delete: 'trash-outline',
   add: 'add-outline',
-  ask: 'sparkles-outline',
+  ask: 'flame-outline',
 } as const;
 
 export type ActionIconName = keyof typeof GLYPHS;

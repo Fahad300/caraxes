@@ -16,11 +16,11 @@ const MESSAGES: Record<TroubleKind, string> = {
   region: 'Google doesn’t offer free Gemini use where you are right now.',
   quota: 'You’ve used up today’s free questions. They reset at midnight Pacific time.',
   'no-quota': 'Google accepted the key, but this account has no free use. Try a key from another Google account.',
-  busy: 'Your trainer is busy right now. Try again in a minute.',
-  offline: 'No connection. Your trainer needs the internet.',
+  busy: 'The Flame is busy right now. Try again in a minute.',
+  offline: 'No connection. The Flame needs the internet.',
   slow: 'That took too long. Try again.',
-  blocked: 'Your trainer couldn’t answer that one. Try asking it another way.',
-  unclear: 'Your trainer’s answer didn’t come through properly. Try again.',
+  blocked: 'The Flame couldn’t answer that one. Try asking it another way.',
+  unclear: 'The Flame’s answer didn’t come through properly. Try again.',
 };
 
 // Trouble the person can understand and act on.

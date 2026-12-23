@@ -14,7 +14,7 @@ const WILL_DELETE = [
   'Your weight and sleep history',
   'Your meals, water and supplement logs',
   'Any custom exercises and foods you created',
-  'Your trainer’s reviews and chat, and your AI key',
+  'The Flame’s reviews and chat, and your AI key',
 ];
 
 // Deliberately a separate screen with a typed confirmation, not an alert:

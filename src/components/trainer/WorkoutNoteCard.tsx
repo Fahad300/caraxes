@@ -38,7 +38,7 @@ export function WorkoutNoteCard({ sessionId }: { sessionId: string }) {
   return (
     <View style={styles.wrap}>
       <Panel style={styles.card}>
-        <SectionTitle>From your trainer</SectionTitle>
+        <SectionTitle>From The Flame</SectionTitle>
         {write.isPending ? (
           <Thinking label="Looking at your lifts" />
         ) : write.isError ? (

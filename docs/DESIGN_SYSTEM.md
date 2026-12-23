@@ -58,8 +58,10 @@ One series, one hue. The line's x axis is real time. The latest value is always
 written out, and dragging a finger reads any day. A chart with no data is
 replaced by a sentence, not an empty grid.
 
-## Trainer
+## The Flame, the AI trainer
 
+- Its name is The Flame, on every screen and in notifications. Say once, at
+  setup, that it is an AI. In the code it is still `trainer`.
 - The daily score is worked out by the app (`src/lib/score.ts`), never by the
   AI. What a day is measured against is kept once the day is over, so changing
   the plan never rewrites an old score.

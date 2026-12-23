@@ -55,7 +55,7 @@ export default function TrainerScreen() {
           headerRight: () => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Trainer settings"
+              accessibilityLabel="The Flame settings"
               onPress={() => router.push('/trainer/setup')}
               style={styles.gear}
             >
@@ -127,11 +127,11 @@ function ReviewPanel({ day, data, fresh, finished, scoreNow }: ReviewPanelProps)
             ) : !saved ? (
               hasLogs(data, day) ? (
                 <>
-                  <Text style={styles.summary}>Your trainer reviews the day once it’s over. You can also ask now.</Text>
+                  <Text style={styles.summary}>The Flame reviews the day once it’s over. You can also ask now.</Text>
                   <Button label="Review my day now" icon="ask" onPress={() => mutate(data)} />
                 </>
               ) : (
-                <Text style={styles.summary}>Nothing is logged yet. Log a meal, water or a workout and your trainer can review it.</Text>
+                <Text style={styles.summary}>Nothing is logged yet. Log a meal, water or a workout and The Flame can review it.</Text>
               )
             ) : outdated ? (
               <>
@@ -158,7 +158,7 @@ function ReviewPanel({ day, data, fresh, finished, scoreNow }: ReviewPanelProps)
         style={({ pressed }) => [styles.ask, pressed && styles.pressed]}
       >
         <Ionicons name="chatbubble-ellipses-outline" size={20} color={accent.emberBright} />
-        <Text style={styles.askText}>Ask your trainer anything</Text>
+        <Text style={styles.askText}>Ask The Flame anything</Text>
         <Ionicons name="chevron-forward" size={18} color={functional.textFaint} />
       </Pressable>
     </>

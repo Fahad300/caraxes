@@ -39,7 +39,7 @@ export default function TrainerSetup() {
       <SectionTitle>End of your day</SectionTitle>
       <DayEnd />
 
-      <SectionTitle>What your trainer sees</SectionTitle>
+      <SectionTitle>What The Flame sees</SectionTitle>
       <Panel style={styles.card}>
         <Text style={styles.text}>
           With each question the app sends Google your training goal, target weight and date, and your workout, food, water,
@@ -49,7 +49,7 @@ export default function TrainerSetup() {
           On the free tier Google may use what is sent to improve its products, and people there may read it. So don’t type
           anything private in the chat.
         </Text>
-        <Text style={styles.text}>Your trainer is an AI and can be wrong. It isn’t a doctor.</Text>
+        <Text style={styles.text}>The Flame is an AI and can be wrong. It isn’t a doctor.</Text>
       </Panel>
     </ScrollView>
   );
@@ -122,7 +122,7 @@ function Connect() {
 function Connected() {
   const disconnect = useDisconnectTrainer();
   function confirm() {
-    Alert.alert('Remove the key?', 'Your trainer stops working until you add one again. Your score and past reviews stay.', [
+    Alert.alert('Remove the key?', 'The Flame stops working until you add one again. Your score and past reviews stay.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
@@ -136,7 +136,7 @@ function Connected() {
       <View style={styles.status}>
         <Ionicons name="checkmark-circle" size={24} color={accent.ember} />
         <View style={styles.flex}>
-          <Text style={styles.title}>Your trainer is ready</Text>
+          <Text style={styles.title}>The Flame is ready</Text>
           <Text style={styles.note}>Connected to {provider.name}</Text>
         </View>
       </View>

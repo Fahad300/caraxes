@@ -36,14 +36,14 @@ export function ScoreCard() {
   return (
     <Panel
       onPress={() => router.push({ pathname: '/trainer', params: { day } })}
-      accessibilityLabel={`${title}: ${result.score} of 100. ${line}. Opens your trainer`}
+      accessibilityLabel={`${title}: ${result.score} of 100. ${line}. Opens The Flame`}
       style={styles.card}
     >
       <ProgressRing fraction={result.score / 100} value={String(result.score)} size={68} strokeWidth={6} />
       <View style={styles.text}>
         <Text style={styles.label}>{title}</Text>
         <Text style={styles.line}>{line}</Text>
-        <Text style={styles.caption}>{catchUp || over ? 'See your review' : 'Your score and trainer'}</Text>
+        <Text style={styles.caption}>{catchUp || over ? 'See your review' : 'Open The Flame'}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={functional.textFaint} />
     </Panel>

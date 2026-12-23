@@ -325,7 +325,7 @@ export default function WorkoutSessionScreen() {
         </View>
 
         {agreed && !allLogged ? (
-          <Callout icon="sparkles-outline">{`Filled in from your trainer: ${agreed.weight} kg for ${agreed.reps} reps.`}</Callout>
+          <Callout icon="flame-outline">{`Filled in by The Flame: ${agreed.weight} kg for ${agreed.reps} reps.`}</Callout>
         ) : null}
 
         {readyForMore && !allLogged && !suggestionTaken ? (

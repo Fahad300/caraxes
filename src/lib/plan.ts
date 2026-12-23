@@ -208,7 +208,7 @@ export function upcomingReminders(
         id: `${REMINDER_PREFIX}review:${day}:${minute}`,
         at,
         title: 'Check your daily progress',
-        body: 'See today’s score and what to do tomorrow.',
+        body: 'The Flame has today’s score and your next steps.',
         kind: 'review',
         day,
       });
