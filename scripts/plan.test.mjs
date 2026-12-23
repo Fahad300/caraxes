@@ -8,7 +8,7 @@ registerHooks({
   resolve: (specifier, context, next) =>
     next(/^\.\.?\/[^.]*$/.test(specifier) ? `${specifier}.ts` : specifier, context),
 });
-const { DEFAULT_PLAN, nextEntry, planFor, pushBack, reviewMinute, sunPath, untilText, upcomingReminders } = await import('../src/lib/plan.ts');
+const { DEFAULT_PLAN, dayProgress, nextEntry, planFor, pushBack, reviewMinute, untilText, upcomingReminders } = await import('../src/lib/plan.ts');
 const { formatTime } = await import('../src/lib/time.ts');
 
 const WED = '2026-12-23';
@@ -66,28 +66,11 @@ test('a one-off move changes that reminder only', () => {
 
 test('pushing back stops before midnight', () => assert.equal(pushBack(23 * 60 + 30, 60), 23 * 60 + 55));
 
-test('the sun path keeps activities in order, apart and off the horizon', () => {
-  const entries = planFor(plan(), WED, 3);
-  const { start, end, at } = sunPath(entries, 0, 0.1);
-  assert.deepEqual([start, end], [10 * 60, 24 * 60]);
-  for (let i = 1; i < at.length; i += 1) assert.ok(at[i] - at[i - 1] > 0.0999, `gap ${i}`);
-  assert.ok(at[0] >= 0.079 && at.at(-1) <= 0.921);
-
-  const crowd = Array.from({ length: 20 }, () => ({ ...entries[0], minute: 700 }));
-  const packed = sunPath(crowd, 700, 0.1).at;
-  assert.ok(packed.every((p) => p >= 0.079 && p <= 0.921));
-});
-
-test('now sits between what was and what is still to come', () => {
-  const entries = planFor(plan(), WED, 3);
-  const now = (minute) => sunPath(entries, minute, 0.1).now;
-  const { at } = sunPath(entries, 0, 0.1);
-  entries.forEach((e, i) => {
-    assert.ok(now(e.minute - 1) < at[i] && Math.abs(now(e.minute) - at[i]) < 1e-9, e.item.title);
-  });
-  assert.equal(now(5 * 60), 0);
-  assert.equal(sunPath([], 5 * 60, 0.1).now, 0);
-  assert.ok(now(23 * 60 + 59) > at.at(-1));
+test('skipping takes an activity off the ring, so the day can still close', () => {
+  const day = (changes) => dayProgress(planFor(plan({ changes }), WED, 3));
+  assert.deepEqual(day([]), { done: 0, total: 8 });
+  assert.deepEqual(day([change({ status: 'done' }), change({ item_id: 'plan-lunch', status: 'skipped' })]), { done: 1, total: 7 });
+  assert.deepEqual(day(DEFAULT_PLAN.map((i, n) => change({ item_id: i.id, status: n ? 'done' : 'skipped' }))), { done: 7, total: 7 });
 });
 
 test('the day ends half an hour before bed, or when you say', () => {

@@ -43,6 +43,21 @@ export const accent = {
 export const emberGradient = [accent.emberBright, accent.ember] as const;
 export const progressGradient = ['#C4302B', accent.emberBright] as const;
 
+// The three rings on Home. Each has its own colour because all three are read at
+// once; nothing else in the app uses green or blue.
+export interface RingColors {
+  from: string; // where the ring starts
+  to: string; // its moving end
+  track: string; // the part still open
+  on: string; // the icon on its start
+}
+
+export const ringColors = {
+  routine: { from: '#E0301E', to: '#FF9A3D', track: '#33140F', on: '#1A0503' },
+  protein: { from: '#3FA32B', to: '#C6F24E', track: '#16290F', on: '#061403' },
+  water: { from: '#1C7FE0', to: '#5FE3FF', track: '#0C2338', on: '#020D18' },
+} as const satisfies Record<string, RingColors>;
+
 // Cinzel is for screen titles, day and exercise names. Everything you read or
 // tap at speed stays in the system font. Never add fontWeight next to it: iOS
 // would look for a face that isn't loaded.

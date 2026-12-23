@@ -43,7 +43,10 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
 
 - Tabs: Home, Routine, Progress, Profile, with quick log in the middle. Routine
   holds your day, the training week and the exercise library.
-- Home shows your day along the path of the sun (`SunPath`, `src/lib/plan.ts`); times read as 6:30 PM everywhere.
+- Home shows today's workout, then three rings (`DayRings`): routine, protein, water, outside in,
+  around the next activity. Their colours (`ringColors`) are the only green and
+  blue in the app. The list of the day lives in Routine. Times read as 6:30 PM
+  everywhere.
 - Badge pictures live in `assets/badges`, named after the badge id.
 - `Panel` is the only card. `PrimaryButton` is the one main action on a
   screen; `Button` is for actions inside a form.

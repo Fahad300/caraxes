@@ -7,17 +7,15 @@ import { Panel } from './Panel';
 import { PlanRow } from './PlanRow';
 import { PlanSheet } from './PlanSheet';
 import { RemindersPrompt } from './RemindersPrompt';
-import { SunPath } from './SunPath';
-import type { PlanEntry } from '../lib/plan';
+import { dayProgress, type PlanEntry } from '../lib/plan';
 import { functional, spacing } from '../lib/theme';
 import { useTodayPlan } from '../lib/usePlan';
 
-// All of today: the sun path, then every activity in time order, and the place
-// to add to it.
+// All of today: every activity in time order, and the place to add to it.
 export function DayPlan({ bottomInset }: { bottomInset: number }) {
   const { ready, day, entries, nowMinute, next } = useTodayPlan();
   const [open, setOpen] = useState<PlanEntry | 'new' | null>(null);
-  const done = entries.filter((e) => e.status === 'done').length;
+  const { done, total } = dayProgress(entries);
 
   if (!ready) return <View style={styles.screen} />;
   return (
@@ -27,14 +25,11 @@ export function DayPlan({ bottomInset }: { bottomInset: number }) {
     >
       {entries.length > 0 ? (
         <>
-          <Panel style={styles.list}>
-            <Text style={styles.count}>
-              {done} of {entries.length} done today
-            </Text>
-            <SunPath day={day} entries={entries} nowMinute={nowMinute} next={next} onOpen={setOpen} />
-          </Panel>
           <RemindersPrompt />
           <Panel style={styles.list}>
+            <Text style={styles.count}>
+              {done} of {total} done today
+            </Text>
             {entries.map((e) => (
               <PlanRow
                 key={e.item.id}

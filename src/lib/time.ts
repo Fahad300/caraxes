@@ -13,9 +13,6 @@ export function formatTime(minuteOfDay: number): string {
   return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
-// Without the minutes on the hour, for tight spots: "3 PM", "6:30 PM".
-export const formatShortTime = (minuteOfDay: number) => formatTime(minuteOfDay).replace(':00', '');
-
 export const minuteOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
 // The clock time of a moment, in the device's time zone.

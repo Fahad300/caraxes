@@ -6,7 +6,7 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Sparkline } from '../../components/Charts';
-import { DayCard } from '../../components/DayCard';
+import { DayRings } from '../../components/DayRings';
 import { Display } from '../../components/Display';
 import { EmberGlow } from '../../components/EmberGlow';
 import { Panel } from '../../components/Panel';
@@ -30,6 +30,7 @@ import { WEEKDAY_LONG } from '../../lib/routine';
 import { useLatestSleep } from '../../lib/sleep';
 import { currentStreak, loggedDays } from '../../lib/stats';
 import { accent, emberGradient, functional, radius, spacing } from '../../lib/theme';
+import { useNow } from '../../lib/usePlan';
 import { useToday } from '../../lib/useToday';
 import { todayWeekday } from '../../lib/week';
 
@@ -39,6 +40,8 @@ const sum = (values: (number | null | undefined)[]) => values.reduce<number>((a,
 // profile, amounts from today's logs; every card opens the screen that owns it.
 export default function Home() {
   const insets = useSafeAreaInsets();
+  // Keeps the greeting and the day right while the app stays open.
+  const now = useNow();
   const dateKey = todayKey();
   const profile = useProfile().data;
   const today = useToday();
@@ -56,7 +59,6 @@ export default function Home() {
 
   const kcalTarget = profile?.calorie_target;
   const proteinLow = profile?.protein_target_low_g;
-  const proteinHigh = profile?.protein_target_high_g;
   const waterTarget = profile?.water_target_ml ?? 3000;
 
   const latestWeight = history.weights.at(-1);
@@ -67,7 +69,7 @@ export default function Home() {
   );
   const streak = useMemo(() => currentStreak(loggedDays(history), dateKey), [history, dateKey]);
 
-  const hour = new Date().getHours();
+  const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const name = profile?.display_name?.trim();
 
@@ -100,7 +102,7 @@ export default function Home() {
 
       <TodayCard today={today} />
 
-      <DayCard />
+      <DayRings proteinG={proteinG} proteinTarget={proteinLow} waterMl={waterMl} waterTarget={waterTarget} />
 
       <ScoreCard />
 
@@ -117,22 +119,6 @@ export default function Home() {
             <ProgressBar height={5} fraction={kcalTarget ? kcal / kcalTarget : 0} />
           </View>
         </StatCard>
-        <StatCard
-          style={styles.half}
-          title="Protein"
-          icon="restaurant-outline"
-          value={`${proteinG}`}
-          unit="g"
-          caption={proteinLow && proteinHigh ? `of ${proteinLow}-${proteinHigh} g` : undefined}
-          onPress={() => router.push('/meals')}
-        >
-          <View style={styles.bar}>
-            <ProgressBar height={5} fraction={proteinLow ? proteinG / proteinLow : 0} />
-          </View>
-        </StatCard>
-      </View>
-
-      <View style={styles.grid}>
         <View style={styles.half}>
           <StatCard
             style={styles.fill}
@@ -162,20 +148,20 @@ export default function Home() {
             <Text style={styles.addWaterText}>+250 ml</Text>
           </Pressable>
         </View>
-        <StatCard
-          style={styles.half}
-          title="Supplements"
-          icon="medkit-outline"
-          value={`${supplementsTaken}`}
-          unit={`of ${supplementCount}`}
-          caption={supplementCount > 0 && supplementsTaken >= supplementCount ? 'all taken' : 'taken today'}
-          onPress={() => router.push('/supplements')}
-        >
-          <View style={styles.bar}>
-            <ProgressBar height={5} fraction={supplementCount ? supplementsTaken / supplementCount : 0} />
-          </View>
-        </StatCard>
       </View>
+
+      <StatCard
+        title="Supplements"
+        icon="medkit-outline"
+        value={`${supplementsTaken}`}
+        unit={`of ${supplementCount}`}
+        caption={supplementCount > 0 && supplementsTaken >= supplementCount ? 'all taken' : 'taken today'}
+        onPress={() => router.push('/supplements')}
+      >
+        <View style={styles.bar}>
+          <ProgressBar height={5} fraction={supplementCount ? supplementsTaken / supplementCount : 0} />
+        </View>
+      </StatCard>
 
       <Panel
         onPress={() => router.push('/weight')}
