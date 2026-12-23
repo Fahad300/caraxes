@@ -131,7 +131,8 @@ export interface Reminder {
   at: Date;
   title: string;
   body: string;
-  kind: PlanKind;
+  kind: PlanKind | 'review';
+  day: string; // the day it is about, which a late review can outlast
 }
 
 export const REMINDER_PREFIX = 'plan:';
@@ -149,12 +150,39 @@ const BODY: Record<PlanKind, string> = {
 const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+const BEFORE_BED = 30;
+const REVIEW_EARLY_MS = 2 * 60 * 60_000;
+const NO_BEDTIME = 22 * 60 + 30;
+// A time this early belongs to the night before.
+const NIGHT_ENDS = 5 * 60;
+
+export interface ReviewReminder {
+  minute: number | null; // null follows your bedtime
+  done: Record<string, string>; // reviewed days, and when that was
+}
+
+// When a day is over: the time you set, or half an hour before bed. Past
+// midnight it counts on, so 12:30 AM is 1470.
+export function reviewMinute(plan: Plan, day: string, own: number | null): number {
+  const [y, m, d] = day.split('-').map(Number);
+  const weekday = ((new Date(y, m - 1, d).getDay() + 6) % 7) + 1;
+  const late = (minute: number) => (minute < NIGHT_ENDS ? minute + DAY_MINUTES : minute);
+  if (own !== null) return late(own);
+  const beds = planFor(plan, day, weekday).filter((e) => e.item.kind === 'sleep').map((e) => late(e.minute));
+  return beds.length ? Math.max(...beds) - BEFORE_BED : NO_BEDTIME;
+}
+
 // The reminders for the coming days, soonest first. iOS keeps at most 64
 // waiting per app, and the rest timer needs room too, so the list is capped;
 // it is topped up every time the app opens.
-export function upcomingReminders(plan: Plan, now: Date, days = 7, limit = 56): Reminder[] {
+export function upcomingReminders(
+  plan: Plan,
+  now: Date,
+  { days = 7, limit = 56, review = null }: { days?: number; limit?: number; review?: ReviewReminder | null } = {}
+): Reminder[] {
   const reminders: Reminder[] = [];
-  for (let i = 0; i < days; i += 1) {
+  // From yesterday, whose review can fall after midnight.
+  for (let i = -1; i < days; i += 1) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
     const day = dateKey(date);
     for (const { item, minute, status, note } of planFor(plan, day, ((date.getDay() + 6) % 7) + 1)) {
@@ -167,6 +195,22 @@ export function upcomingReminders(plan: Plan, now: Date, days = 7, limit = 56): 
         title: `${item.title}, ${formatTime(minute)}`,
         body: note ? `Today is ${note}.` : BODY[item.kind],
         kind: item.kind,
+        day,
+      });
+    }
+    if (review) {
+      const minute = reviewMinute(plan, day, review.minute);
+      const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, minute);
+      // An early look at the day doesn't replace the evening one.
+      const reviewed = review.done[day] ? Date.parse(review.done[day]) >= at.getTime() - REVIEW_EARLY_MS : false;
+      if (at <= now || reviewed) continue;
+      reminders.push({
+        id: `${REMINDER_PREFIX}review:${day}:${minute}`,
+        at,
+        title: 'Check your daily progress',
+        body: 'See today’s score and what to do tomorrow.',
+        kind: 'review',
+        day,
       });
     }
   }

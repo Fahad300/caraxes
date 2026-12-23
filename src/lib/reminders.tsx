@@ -6,6 +6,7 @@ import { AppState, Linking, Platform } from 'react-native';
 
 import { ensureNotificationPermission } from './notifications';
 import { REMINDER_PREFIX, upcomingReminders, type PlanKind, type Reminder } from './plan';
+import { useReviewReminder } from './trainer/reviewTime';
 import { useNow, usePlan } from './usePlan';
 
 // Where each kind of activity is logged.
@@ -37,7 +38,7 @@ function sync(reminders: Reminder[]) {
       for (const r of wanted.values()) {
         await Notifications.scheduleNotificationAsync({
           identifier: r.id,
-          content: { title: r.title, body: r.body, data: { kind: r.kind }, sound: true },
+          content: { title: r.title, body: r.body, data: { kind: r.kind, day: r.day }, sound: true },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
         });
       }
@@ -87,11 +88,12 @@ function NativeReminders({ active }: { active: boolean }) {
   const plan = usePlan();
   const { granted } = useReminderPermission();
   const today = useNow().toDateString();
+  const review = useReviewReminder();
 
   // A new list whenever the plan changes or a new day needs adding at the end.
   const reminders = useMemo(
-    () => (active && plan && today ? upcomingReminders(plan, new Date()) : active ? null : []),
-    [active, plan, today]
+    () => (active && plan && review !== undefined && today ? upcomingReminders(plan, new Date(), { review }) : active ? null : []),
+    [active, plan, review, today]
   );
   useEffect(() => {
     if (granted && reminders) sync(reminders);
@@ -100,9 +102,11 @@ function NativeReminders({ active }: { active: boolean }) {
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
     if (!active || !response?.notification.request.identifier.startsWith(REMINDER_PREFIX)) return;
-    const kind = response.notification.request.content.data?.kind as PlanKind;
+    const data = response.notification.request.content.data;
+    const kind = data?.kind as Reminder['kind'];
     Notifications.clearLastNotificationResponse();
-    router.push(PLAN_HREF[kind] ?? '/day');
+    if (kind === 'review') router.push({ pathname: '/trainer', params: { day: String(data?.day ?? '') } });
+    else router.push(PLAN_HREF[kind] ?? '/day');
   }, [active, response]);
 
   return null;

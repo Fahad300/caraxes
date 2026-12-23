@@ -13,6 +13,7 @@ import { useProfile } from '../lib/profile';
 import { queryClient } from '../lib/queryClient';
 import { PlanReminders } from '../lib/reminders';
 import { useSetupOpen } from '../lib/setup';
+import { DayKeeper } from '../lib/trainer/trainer';
 import { DISPLAY_FONT, accent, brand, dangerText, functional, headerOptions, spacing } from '../lib/theme';
 
 // Keep the splash up until we know where to send the user: the stored session
@@ -92,6 +93,9 @@ function RootNavigator() {
           />
           <Stack.Screen name="exercise" options={{ title: '' }} />
           <Stack.Screen name="day" options={{ title: 'Your day' }} />
+          <Stack.Screen name="trainer/index" options={{ title: 'Your trainer' }} />
+          <Stack.Screen name="trainer/chat" options={{ title: 'Ask your trainer' }} />
+          <Stack.Screen name="trainer/setup" options={{ title: 'Trainer settings' }} />
           <Stack.Screen name="badges" options={{ title: 'Badges' }} />
           <Stack.Screen name="routine" options={{ title: 'Routine' }} />
           <Stack.Screen name="meals" options={{ headerShown: false }} />
@@ -113,6 +117,7 @@ function RootNavigator() {
       </Stack>
       {/* After the Stack, so a tapped reminder has somewhere to go. */}
       <PlanReminders active={onboarded} />
+      {onboarded ? <DayKeeper /> : null}
     </>
   );
 }

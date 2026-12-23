@@ -259,6 +259,8 @@ export type Database = {
           week_start: number;
           default_rest_seconds: number;
           onboarded_at: string | null;
+          review_remind: boolean;
+          review_minute: number | null;
         };
         Insert: {
           created_at?: string;
@@ -280,6 +282,8 @@ export type Database = {
           week_start?: number;
           default_rest_seconds?: number;
           onboarded_at?: string | null;
+          review_remind?: boolean;
+          review_minute?: number | null;
         };
         Update: {
           created_at?: string;
@@ -301,6 +305,8 @@ export type Database = {
           week_start?: number;
           default_rest_seconds?: number;
           onboarded_at?: string | null;
+          review_remind?: boolean;
+          review_minute?: number | null;
         };
         Relationships: [];
       };
@@ -530,6 +536,105 @@ export type Database = {
           minute?: number;
           weekdays?: number[] | null;
           remind?: boolean;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      trainer_notes: {
+        Row: {
+          id: string;
+          key: string;
+          content: Json;
+          created_at: string;
+          user_id: string;
+        };
+        Insert: {
+          id?: string;
+          key: string;
+          content: Json;
+          created_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          key?: string;
+          content?: Json;
+          created_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      trainer_messages: {
+        Row: {
+          id: string;
+          role: string;
+          text: string;
+          suggestions: Json;
+          created_at: string;
+          user_id: string;
+        };
+        Insert: {
+          id?: string;
+          role: string;
+          text: string;
+          suggestions?: Json;
+          created_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          role?: string;
+          text?: string;
+          suggestions?: Json;
+          created_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      day_basis: {
+        Row: {
+          id: string;
+          day: string;
+          basis: Json;
+          user_id: string;
+        };
+        Insert: {
+          id?: string;
+          day: string;
+          basis: Json;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          day?: string;
+          basis?: Json;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      lift_targets: {
+        Row: {
+          id: string;
+          exercise_id: string;
+          weight: number;
+          reps: number;
+          created_at: string;
+          user_id: string;
+        };
+        Insert: {
+          id?: string;
+          exercise_id: string;
+          weight: number;
+          reps: number;
+          created_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          exercise_id?: string;
+          weight?: number;
+          reps?: number;
+          created_at?: string;
           user_id?: string;
         };
         Relationships: [];

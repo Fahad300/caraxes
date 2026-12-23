@@ -15,6 +15,7 @@ import { Display } from '../Display';
 import { EmberGlow } from '../EmberGlow';
 import { PrimaryButton } from '../onboarding/PrimaryButton';
 import { ProgressBar } from '../ProgressBar';
+import { WorkoutNoteCard } from '../trainer/WorkoutNoteCard';
 
 interface Props {
   session: DaySession;
@@ -108,6 +109,8 @@ export function SessionSummary({ session, dayName, onDone }: Props) {
             ))}
           </View>
         ) : null}
+
+        <WorkoutNoteCard sessionId={session.id} />
 
         <View style={styles.level}>
           <View style={styles.levelRow}>

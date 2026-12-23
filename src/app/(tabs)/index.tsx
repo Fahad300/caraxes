@@ -13,6 +13,7 @@ import { Panel } from '../../components/Panel';
 import { ProgressBar } from '../../components/ProgressBar';
 import { ProgressRing } from '../../components/ProgressRing';
 import { StatCard } from '../../components/StatCard';
+import { ScoreCard } from '../../components/trainer/ScoreCard';
 import {
   todayKey,
   useAddWater,
@@ -100,6 +101,8 @@ export default function Home() {
       <TodayCard today={today} />
 
       <DayCard />
+
+      <ScoreCard />
 
       <View style={styles.grid}>
         <StatCard

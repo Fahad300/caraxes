@@ -58,6 +58,21 @@ One series, one hue. The line's x axis is real time. The latest value is always
 written out, and dragging a finger reads any day. A chart with no data is
 replaced by a sentence, not an empty grid.
 
+## Trainer
+
+- The daily score is worked out by the app (`src/lib/score.ts`), never by the
+  AI. What a day is measured against is kept once the day is over, so changing
+  the plan never rewrites an old score.
+- The AI only suggests. Every change passes the checks in
+  `src/lib/trainer/suggestions.ts`, the card is written by the app from the
+  checked change, and nothing is applied before Accept.
+- `src/lib/trainer/prompt.ts` decides what leaves the phone. Never add the
+  name, date of birth or height.
+- The key lives in the Keychain (`src/lib/trainer/key.ts`). Never put a key in
+  the code: the repository is public.
+- To change the AI, write another `provider.ts` implementation and swap one
+  line in `src/lib/trainer/trainer.ts`.
+
 ## Rewards
 
 Rules live in `src/lib/stats.ts` as pure functions of what was logged, tested

@@ -31,6 +31,10 @@ const TABLE_NAMES = [
   'supplement_logs',
   'plan_items',
   'plan_changes',
+  'trainer_notes',
+  'trainer_messages',
+  'day_basis',
+  'lift_targets',
 ] as const;
 
 export const tables: Record<string, Row[]> = {};
@@ -60,6 +64,8 @@ function freshProfile(): Row {
     week_start: 1,
     default_rest_seconds: 90,
     onboarded_at: null,
+    review_remind: true,
+    review_minute: null,
   };
 }
 

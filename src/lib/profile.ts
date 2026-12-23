@@ -4,6 +4,7 @@ import { useAuth } from './auth';
 import type { Database, Json } from './database.types';
 import { clearOnboardingDraft } from './onboarding';
 import { supabase } from './supabase';
+import { removeKey } from './trainer/key';
 
 export type Profile = Database['public']['Tables']['profiles']['Row'];
 
@@ -65,6 +66,8 @@ export type ProfileUpdate = Pick<
   | 'water_target_ml'
   | 'week_start'
   | 'default_rest_seconds'
+  | 'review_remind'
+  | 'review_minute'
 >;
 
 // Plain table update. The age and target-date rules live in
@@ -95,6 +98,7 @@ export function useDeleteAccount() {
       const userId = session?.user.id;
       const { error } = await supabase.rpc('delete_my_account');
       if (error) throw error;
+      await removeKey();
 
       try {
         localStorage.removeItem(`caraxes:seeded:${userId}`);

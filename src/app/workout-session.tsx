@@ -4,6 +4,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Callout } from '../components/Callout';
 import { Display } from '../components/Display';
 import { ExercisePickerModal } from '../components/ExercisePickerModal';
 import { PrimaryButton } from '../components/onboarding/PrimaryButton';
@@ -20,6 +21,7 @@ import { selection, success } from '../lib/haptics';
 import { useProfile } from '../lib/profile';
 import { useActiveRoutine } from '../lib/routine';
 import { REST_EXTEND_SECONDS, accent, functional, radius, spacing } from '../lib/theme';
+import { useLiftTarget } from '../lib/trainer/trainer';
 import { useRestTimer } from '../lib/useRestTimer';
 import { localDateKey } from '../lib/week';
 import {
@@ -85,6 +87,7 @@ export default function WorkoutSessionScreen() {
   const index = chosenIndex ?? 0;
   const exercise = exercises[index];
   const last = useLastPerformance(exercise?.exerciseId, session?.id).data ?? null;
+  const agreed = useLiftTarget(exercise?.exerciseId, last?.loggedAt);
 
   if (finished && session && day) {
     return <SessionSummary session={session} dayName={day.focus ?? day.name} onDone={() => router.back()} />;
@@ -114,17 +117,17 @@ export default function WorkoutSessionScreen() {
 
   const lastFor = (n: number) => last?.sets.find((s) => s.setNumber === n) ?? last?.sets.at(-1);
 
-  // Last time's numbers, unless today has already gone heavier or lighter:
+  // Last time's numbers, or the ones you accepted from your trainer, unless today has already gone heavier or lighter:
   // then the weight you just used carries on.
   function draftFor(n: number): Draft {
     const edit = edits[exercise.id]?.[n];
     if (edit) return edit;
     const before = lastFor(n);
     const latest = logged.filter((s) => s.set_number < n).at(-1);
-    const changedToday = !!latest && latest.weight !== lastFor(latest.set_number)?.weight;
+    const changedToday = !!latest && latest.weight !== (agreed?.weight ?? lastFor(latest.set_number)?.weight);
     return {
-      weight: (changedToday ? latest.weight : before?.weight) ?? 0,
-      reps: before?.reps ?? exercise.repRangeLow,
+      weight: (changedToday ? latest.weight : (agreed?.weight ?? before?.weight)) ?? 0,
+      reps: agreed?.reps ?? before?.reps ?? exercise.repRangeLow,
     };
   }
 
@@ -138,6 +141,7 @@ export default function WorkoutSessionScreen() {
   // Every set reached the top of the range last time: the plan says add weight.
   const heaviestLast = Math.max(0, ...(last?.sets ?? []).map((s) => s.weight ?? 0));
   const readyForMore =
+    !agreed &&
     !!last &&
     heaviestLast > 0 &&
     last.sets.length >= exercise.sets &&
@@ -319,6 +323,10 @@ export default function WorkoutSessionScreen() {
             </View>
           ) : null}
         </View>
+
+        {agreed && !allLogged ? (
+          <Callout icon="sparkles-outline">{`Filled in from your trainer: ${agreed.weight} kg for ${agreed.reps} reps.`}</Callout>
+        ) : null}
 
         {readyForMore && !allLogged && !suggestionTaken ? (
           <Pressable

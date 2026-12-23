@@ -8,7 +8,7 @@ registerHooks({
   resolve: (specifier, context, next) =>
     next(/^\.\.?\/[^.]*$/.test(specifier) ? `${specifier}.ts` : specifier, context),
 });
-const { DEFAULT_PLAN, nextEntry, planFor, pushBack, sunPath, untilText, upcomingReminders } = await import('../src/lib/plan.ts');
+const { DEFAULT_PLAN, nextEntry, planFor, pushBack, reviewMinute, sunPath, untilText, upcomingReminders } = await import('../src/lib/plan.ts');
 const { formatTime } = await import('../src/lib/time.ts');
 
 const WED = '2026-12-23';
@@ -88,4 +88,34 @@ test('now sits between what was and what is still to come', () => {
   assert.equal(now(5 * 60), 0);
   assert.equal(sunPath([], 5 * 60, 0.1).now, 0);
   assert.ok(now(23 * 60 + 59) > at.at(-1));
+});
+
+test('the day ends half an hour before bed, or when you say', () => {
+  assert.equal(formatTime(reviewMinute(plan(), WED, null)), '11:00 PM');
+  assert.equal(reviewMinute(plan(), WED, 21 * 60), 21 * 60);
+  assert.equal(reviewMinute(plan(), WED, 30), 24 * 60 + 30); // 12:30 AM is still that day
+  const lateBed = plan({ items: DEFAULT_PLAN.map((i) => (i.kind === 'sleep' ? { ...i, minute: 60 } : i)) });
+  assert.equal(reviewMinute(lateBed, WED, null), 24 * 60 + 30);
+  assert.equal(formatTime(reviewMinute(plan({ items: [] }), WED, null)), '10:30 PM');
+});
+
+test('one review reminder a day, about the day it closes', () => {
+  const now = new Date(2026, 11, 23, 14, 0);
+  const reviews = (review, at = now) => upcomingReminders(plan(), at, { review }).filter((r) => r.kind === 'review');
+  const all = reviews({ minute: null, done: {} });
+  assert.equal(all[0].day, WED);
+  assert.equal(all[0].at.getHours(), 23);
+  assert.ok(all.length >= 6);
+  assert.equal(reviews(null).length, 0);
+  assert.ok(upcomingReminders(plan(), now, { review: { minute: null, done: {} } }).length <= 56);
+
+  // Just after midnight, a 12:30 AM review is about the day before.
+  const night = reviews({ minute: 30, done: {} }, new Date(2026, 11, 24, 0, 10));
+  assert.equal(night[0].day, WED);
+  assert.equal(night[0].at.getDate(), 24);
+
+  // Reviewed this evening: no reminder. Peeked at lunch: still reminded.
+  const evening = new Date(2026, 11, 23, 22, 0);
+  assert.notEqual(reviews({ minute: null, done: { [WED]: evening.toISOString() } }, evening)[0].day, WED);
+  assert.equal(reviews({ minute: null, done: { [WED]: now.toISOString() } })[0].day, WED);
 });

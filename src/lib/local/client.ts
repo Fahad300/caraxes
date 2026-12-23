@@ -42,6 +42,10 @@ const DEFAULTS: Record<string, () => Row> = {
   supplement_logs: () => ({ logged_at: now() }),
   plan_items: () => ({ weekdays: null, remind: true }),
   plan_changes: () => ({ minute: null, status: null }),
+  trainer_notes: () => ({ created_at: now() }),
+  trainer_messages: () => ({ suggestions: [], created_at: now() }),
+  day_basis: () => ({}),
+  lift_targets: () => ({ created_at: now() }),
 };
 
 // Columns that are unique together, as in the schema.
@@ -50,6 +54,9 @@ const UNIQUE: Record<string, string[][]> = {
   sleep_logs: [['user_id', 'logged_on']],
   supplement_logs: [['supplement_id', 'taken_on']],
   plan_changes: [['item_id', 'day']],
+  trainer_notes: [['key']],
+  day_basis: [['day']],
+  lift_targets: [['exercise_id']],
 };
 
 function withDefaults(table: string, row: Row): Row {

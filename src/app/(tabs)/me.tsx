@@ -25,6 +25,7 @@ const open = (href: Href) => () => router.push(href);
 
 const LINKS: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void }[] = [
   { label: 'Details and targets', icon: 'options-outline', onPress: open('/profile') },
+  { label: 'AI trainer', icon: 'sparkles-outline', onPress: open('/trainer/setup') },
   { label: 'Go through setup again', icon: 'refresh-outline', onPress: () => setSetupOpen(true) },
   { label: 'Supplements', icon: 'medkit-outline', onPress: open('/supplements') },
   { label: 'Erase data', icon: 'trash-outline', onPress: open('/delete-account') },
