@@ -5,6 +5,7 @@
 import * as SQLite from 'expo-sqlite';
 
 import { DEFAULT_PLAN } from '../plan';
+import { shortFocus } from '../program';
 
 export type Row = Record<string, any>;
 
@@ -113,6 +114,20 @@ async function writeTables(): Promise<void> {
   );
 }
 
+// The original program's long day names, shortened where they were saved. Only
+// the name changes: ids stay, so every logged workout stays with its day.
+function shortenDayNames() {
+  let changed = false;
+  for (const day of tables.routine_days) {
+    const name = shortFocus(day.name);
+    const focus = shortFocus(day.focus);
+    if (name === day.name && focus === day.focus) continue;
+    Object.assign(day, { name, focus });
+    changed = true;
+  }
+  if (changed) persist();
+}
+
 let hydrated = false;
 let hydrating: Promise<void> | null = null;
 
@@ -126,6 +141,7 @@ export function hydrateStore(): Promise<void> {
         const parsed = JSON.parse(row.value) as Record<string, Row[]>;
         for (const name of TABLE_NAMES) tables[name] = parsed[name] ?? freshRows(name);
         if (!tables.profiles.length) tables.profiles = [freshProfile()];
+        shortenDayNames();
       } else {
         blankTables();
       }

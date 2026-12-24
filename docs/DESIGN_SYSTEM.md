@@ -48,6 +48,8 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
   blue in the app. The list of the day lives in Routine. Times read as 6:30 PM
   everywhere.
 - Badge pictures live in `assets/badges`, named after the badge id.
+- The workout card on Home is one tap target with a small play button in its
+  progress ring, never a full-width button. Workout names are three words at most.
 - `Panel` is the only card. `PrimaryButton` is the one main action on a
   screen; `Button` is for actions inside a form.
 - The workout shows one exercise at a time. The current set carries the

@@ -31,7 +31,7 @@ export const PROGRAM: ProgramDay[] = [
   {
     key: 'mon',
     label: 'Monday',
-    focus: 'Upper Push-dominant (chest, front/side delts, triceps)',
+    focus: 'Upper push',
     cardioFinisher: 'Incline treadmill',
     exercises: [
       { name: 'Pec fly (light)', phase: 'activation', sets: 2, repRangeLow: 15, repRangeHigh: 20 },
@@ -46,7 +46,7 @@ export const PROGRAM: ProgramDay[] = [
   {
     key: 'tue',
     label: 'Tuesday',
-    focus: 'Lower A - Quad-dominant',
+    focus: 'Lower quads',
     cardioFinisher: 'Cycle',
     exercises: [
       { name: 'Leg extension / BW squat', phase: 'activation', sets: 2, repRangeLow: 15, repRangeHigh: 20 },
@@ -60,7 +60,7 @@ export const PROGRAM: ProgramDay[] = [
   {
     key: 'wed',
     label: 'Wednesday',
-    focus: 'Upper Pull + Rear Delt/Posture + Core',
+    focus: 'Upper pull',
     cardioFinisher: 'Incline treadmill',
     exercises: [
       { name: 'Scap retraction / wall slides', phase: 'activation', sets: 2, repRangeLow: 15, repRangeHigh: 20 },
@@ -75,7 +75,7 @@ export const PROGRAM: ProgramDay[] = [
   {
     key: 'thu',
     label: 'Thursday',
-    focus: 'Lower B - Hinge/Hamstring + Glute-dominant',
+    focus: 'Hams and glutes',
     cardioFinisher: 'Cycle',
     exercises: [
       { name: 'Glute bridge / pull-through', phase: 'activation', sets: 2, repRangeLow: 15, repRangeHigh: 20 },
@@ -89,7 +89,7 @@ export const PROGRAM: ProgramDay[] = [
   {
     key: 'fri',
     label: 'Friday',
-    focus: 'Full Body - 2nd exposure (chest, back, delts, biceps, triceps, core)',
+    focus: 'Full body',
     cardioFinisher: 'TBD (open question)',
     exercises: [
       { name: 'Light arm circles', phase: 'activation', sets: 2, repRangeLow: 15, repRangeHigh: 20 },
@@ -102,6 +102,19 @@ export const PROGRAM: ProgramDay[] = [
     ],
   },
 ];
+
+// What the program's days were called before the names were cut to three words.
+// Phones that saved a long one get the short one; a name you typed is left alone.
+const OLD_FOCUS: Record<string, string> = {
+  'Upper Push-dominant (chest, front/side delts, triceps)': 'Upper push',
+  'Lower A - Quad-dominant': 'Lower quads',
+  'Upper Pull + Rear Delt/Posture + Core': 'Upper pull',
+  'Lower B - Hinge/Hamstring + Glute-dominant': 'Hams and glutes',
+  'Full Body - 2nd exposure (chest, back, delts, biceps, triceps, core)': 'Full body',
+};
+
+export const shortFocus = <T extends string | null | undefined>(text: T): T | string =>
+  (text && OLD_FOCUS[text.trim()]) || text;
 
 export const SESSION_BUDGET_MINUTES = 90;
 export const PROTEIN_TARGET_LOW_G = 155;

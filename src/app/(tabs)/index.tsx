@@ -29,7 +29,7 @@ import { useProfile } from '../../lib/profile';
 import { WEEKDAY_LONG } from '../../lib/routine';
 import { useLatestSleep } from '../../lib/sleep';
 import { currentStreak, loggedDays } from '../../lib/stats';
-import { accent, emberGradient, functional, radius, spacing } from '../../lib/theme';
+import { accent, functional, radius, spacing } from '../../lib/theme';
 import { FLAME_ROOM_TABS } from '../../lib/trainer/flame';
 import { useNow } from '../../lib/usePlan';
 import { useToday } from '../../lib/useToday';
@@ -227,12 +227,20 @@ export default function Home() {
 function TodayCard({ today }: { today: ReturnType<typeof useToday> }) {
   const { day, progress, started, done } = today;
   const restDay = !day;
+  const planned = progress?.plannedSets ?? 0;
+  const logged = progress?.loggedSets ?? 0;
+  const meta = restDay
+    ? 'Train anyway'
+    : done
+      ? 'Workout finished'
+      : started
+        ? `${logged} of ${planned} sets done`
+        : `${day.exercises.length} exercises, ${planned} sets`;
 
   return (
     <Panel
       onPress={() => router.push(today.href)}
-      accessibilityLabel={`${day?.focus ?? day?.name ?? 'Rest day'}. ${today.actionLabel}`}
-      style={styles.today}
+      accessibilityLabel={`${day?.focus ?? day?.name ?? 'Rest day'}. ${meta}. ${today.actionLabel}`}
     >
       {restDay ? (
         <>
@@ -257,34 +265,26 @@ function TodayCard({ today }: { today: ReturnType<typeof useToday> }) {
 
       <View style={[styles.todayRow, restDay && styles.restRow]}>
         <View style={styles.flex}>
-          <Text style={styles.label}>
-            {WEEKDAY_LONG[todayWeekday() - 1]}
-            {day ? `, ${day.exercises.length} exercises` : ''}
-          </Text>
-          <Display size={21} style={styles.focus} numberOfLines={3}>
+          <Text style={styles.label}>{WEEKDAY_LONG[todayWeekday() - 1]}</Text>
+          <Display size={24} numberOfLines={2}>
             {day?.focus ?? day?.name ?? 'Rest day'}
           </Display>
+          <Text style={styles.todayMeta}>{meta}</Text>
         </View>
-        {progress && day ? (
-          <ProgressRing
-            fraction={progress.plannedSets > 0 ? progress.loggedSets / progress.plannedSets : 0}
-            value={`${progress.loggedSets}/${progress.plannedSets}`}
-            label="sets"
-          />
-        ) : null}
+        {restDay ? (
+          <Ionicons name="chevron-forward" size={18} color={functional.textFaint} />
+        ) : (
+          <ProgressRing size={60} strokeWidth={4} fraction={done ? 1 : planned ? logged / planned : 0}>
+            {/* The triangle's weight sits left of its box. */}
+            <Ionicons
+              name={done ? 'checkmark' : 'play'}
+              size={24}
+              color={accent.emberBright}
+              style={done ? undefined : styles.playIcon}
+            />
+          </ProgressRing>
+        )}
       </View>
-
-      {done || restDay ? (
-        <View style={[styles.action, styles.actionQuiet]}>
-          {done ? <Ionicons name="checkmark-circle" size={20} color={accent.ember} /> : null}
-          <Text style={styles.actionQuietText}>{done ? 'Workout finished' : 'Train anyway'}</Text>
-        </View>
-      ) : (
-        <LinearGradient colors={emberGradient} style={styles.action}>
-          <Ionicons name="play" size={18} color={accent.onEmber} />
-          <Text style={styles.actionText}>{started ? 'Resume workout' : 'Start workout'}</Text>
-        </LinearGradient>
-      )}
     </Panel>
   );
 }
@@ -309,24 +309,12 @@ const styles = StyleSheet.create({
     borderColor: functional.border,
   },
   streakValue: { color: functional.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  today: { gap: spacing.lg },
   watermark: { position: 'absolute', right: -34, bottom: -70, width: 230, height: 274, opacity: 0.1, resizeMode: 'contain' },
   restArt: { position: 'absolute', top: 0, left: 0, right: 0, width: undefined, height: 150, resizeMode: 'cover' },
   todayRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   restRow: { paddingTop: 96 },
-  focus: { marginTop: 4 },
-  action: {
-    minHeight: 50,
-    borderRadius: radius.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    overflow: 'hidden',
-  },
-  actionText: { color: accent.onEmber, fontSize: 16, fontWeight: '800' },
-  actionQuiet: { backgroundColor: functional.raised, borderWidth: 1, borderColor: functional.border },
-  actionQuietText: { color: functional.text, fontSize: 15, fontWeight: '700' },
+  todayMeta: { color: functional.textDim, fontSize: 15, marginTop: 2, fontVariant: ['tabular-nums'] },
+  playIcon: { marginLeft: 3 },
   label: { color: functional.textDim, fontSize: 14, fontWeight: '600' },
   grid: { flexDirection: 'row', gap: 10 },
   // The same basis for all, or the card's own padding makes halves uneven.

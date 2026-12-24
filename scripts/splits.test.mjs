@@ -10,7 +10,7 @@ registerHooks({
     next(/^\.\.?\/[^.]*$/.test(specifier) ? `${specifier}.ts` : specifier, context),
 });
 const { SPLITS, addDay, moveDay } = await import('../src/lib/splits.ts');
-const { PROGRAM } = await import('../src/lib/program.ts');
+const { PROGRAM, shortFocus } = await import('../src/lib/program.ts');
 
 const catalog = JSON.parse(readFileSync(new URL('../src/data/exercise-catalog.json', import.meta.url), 'utf8'));
 const metaSource = readFileSync(new URL('../src/lib/exerciseMeta.ts', import.meta.url), 'utf8').toLowerCase();
@@ -39,6 +39,15 @@ test('every exercise outside the original program is known to the library', () =
 test('the original program is copied unchanged', () => {
   const days = SPLITS.find((s) => s.id === 'upper-lower-5').build();
   assert.deepEqual(days.map((d) => d.exercises.map((e) => e.name)), PROGRAM.map((d) => d.exercises.map((e) => e.name)));
+});
+
+test('program days have short names, and saved long ones become them', () => {
+  for (const d of PROGRAM) assert.ok(d.focus.split(' ').length <= 3, d.focus);
+  assert.equal(shortFocus('Lower B - Hinge/Hamstring + Glute-dominant'), PROGRAM[3].focus);
+  assert.equal(shortFocus('Full Body - 2nd exposure (chest, back, delts, biceps, triceps, core)'), PROGRAM[4].focus);
+  // What you typed yourself stays as it is.
+  assert.equal(shortFocus('My very own long leg day name'), 'My very own long leg day name');
+  assert.equal(shortFocus(null), null);
 });
 
 test('moving onto a taken weekday trades places', () => {
