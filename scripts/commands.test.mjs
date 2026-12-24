@@ -110,7 +110,7 @@ test('the bedtime list is ticked item by item, on the supplement list where it b
   assert.deepEqual(one({ type: 'tick_bedtime', ref: 'B2' }), { type: 'bedtimeTick', id: 'b2', name: 'Stretch', day: TODAY, done: true });
   assert.match(problem({ type: 'change_activity_once', ref: 'P3', status: 'done' }), /once its list is/);
   assert.equal(one({ type: 'add_bedtime', name: 'Fish oil' }).supplementId, 'fish');
-  assert.ok(problem({ type: 'add_bedtime', name: 'hairmax' }));
+  assert.ok(problem({ type: 'add_bedtime', name: 'stretch' }));
   const late = checkChanges([{ type: 'tick_bedtime', ref: 'B2' }], { ...STATE, today: '2026-12-25', evening: TODAY, nowMinute: 30 }, DATA, [], () => 's');
   assert.equal(late.changes[0].day, TODAY);
 });
