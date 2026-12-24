@@ -12,6 +12,7 @@ const WILL_DELETE = [
   'Your profile, goals and daily targets',
   'Your workout routine, sessions and every logged set',
   'Your weight and sleep history',
+  'Your profile photo, and your journey with its photos',
   'Your meals, water and supplement logs',
   'Any custom exercises and foods you created',
   'The Flame’s reviews and chat, and your AI key',

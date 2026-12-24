@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import type { Database, Json } from './database.types';
 import { clearOnboardingDraft } from './onboarding';
+import { removeAllPhotos } from './photoFiles';
 import { supabase } from './supabase';
 import { removeKey } from './trainer/key';
 
@@ -68,6 +69,7 @@ export type ProfileUpdate = Pick<
   | 'default_rest_seconds'
   | 'review_remind'
   | 'review_minute'
+  | 'photo'
 >;
 
 // Plain table update. The age and target-date rules live in
@@ -99,6 +101,7 @@ export function useDeleteAccount() {
       const { error } = await supabase.rpc('delete_my_account');
       if (error) throw error;
       await removeKey();
+      removeAllPhotos();
 
       try {
         localStorage.removeItem(`caraxes:seeded:${userId}`);

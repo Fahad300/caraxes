@@ -8,8 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BadgeTile } from '../../components/BadgeTile';
 import { Button } from '../../components/Button';
 import { Display } from '../../components/Display';
+import { JourneyCard } from '../../components/journey/JourneyCard';
 import { MuscleMap } from '../../components/MuscleMap';
 import { Panel } from '../../components/Panel';
+import { ProfilePhoto } from '../../components/ProfilePhoto';
 import { ProgressBar } from '../../components/ProgressBar';
 import { SectionTitle } from '../../components/SectionTitle';
 import { todayKey } from '../../lib/data';
@@ -69,6 +71,9 @@ export default function MeTab() {
           style={StyleSheet.absoluteFill}
         />
         <View style={styles.heroText}>
+          <View style={styles.photo}>
+            <ProfilePhoto />
+          </View>
           <Display size={28} numberOfLines={2} accessibilityRole="header">
             {profile?.display_name?.trim() || 'Your profile'}
           </Display>
@@ -92,6 +97,8 @@ export default function MeTab() {
             <Text style={styles.xpText}>Level {level.level + 1}</Text>
           </View>
         </View>
+
+        <JourneyCard />
 
         <Panel style={styles.card}>
           <SectionTitle>Muscles this week</SectionTitle>
@@ -143,6 +150,7 @@ const styles = StyleSheet.create({
   hero: { height: 350, justifyContent: 'flex-end', overflow: 'hidden' },
   warrior: { position: 'absolute', right: 0, top: 30, width: 230, height: 488, resizeMode: 'contain' },
   heroText: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, width: '64%', gap: spacing.xs },
+  photo: { marginBottom: spacing.sm },
   rank: { color: accent.gold, fontSize: 16, fontWeight: '700' },
   facts: { flexDirection: 'row', gap: spacing.xxl, marginTop: spacing.sm },
   factValue: { color: functional.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },

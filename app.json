@@ -43,6 +43,13 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Caraxes uses the photos you pick for your profile and your journey. They stay on this phone.",
+          "cameraPermission": "Caraxes uses the camera for your profile and journey photos. They stay on this phone."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",

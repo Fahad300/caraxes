@@ -78,6 +78,19 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
   general supplements reminder leaves those out.
 - Until 5 AM it is still the evening before (`eveningOf` in `src/lib/plan.ts`).
 
+## Your journey and photos
+
+- A journey entry is one day: up to four photos, waist and a note. Its weight is
+  the weight log's entry for that day, never a copy (`weightChange` in
+  `src/lib/journey.ts`). Clearing or moving an entry only ever removes a
+  weigh-in the entry itself added.
+- Photos are files in the app's own folder (`src/lib/photoFiles.ts`); the data
+  holds only their names. They never leave the phone: not to The Flame, not to
+  the repository. Never add a photo, its name or the journey to `prompt.ts`.
+- Then and now opens on the first and latest photo. Changes are shown as plain
+  numbers in the text colour, not red or green: the goal may be to gain.
+- The profile photo sits above the name on Profile. The warrior stays.
+
 ## Charts
 
 One series, one hue. The line's x axis is real time. The latest value is always

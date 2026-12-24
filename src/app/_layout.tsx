@@ -104,6 +104,8 @@ function RootNavigator() {
           <Stack.Screen name="supplements" options={{ title: 'Supplements' }} />
           <Stack.Screen name="bedtime" options={{ title: 'Before bed' }} />
           <Stack.Screen name="weight" options={{ title: 'Body weight' }} />
+          <Stack.Screen name="journey/index" options={{ title: 'Your journey' }} />
+          <Stack.Screen name="journey/entry" options={{ title: 'Journey entry' }} />
           <Stack.Screen name="sleep" options={{ title: 'Sleep' }} />
           <Stack.Screen name="profile" options={{ title: 'Details and targets' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Erase data' }} />

@@ -10,7 +10,7 @@ import { Panel } from '../components/Panel';
 import { ProgressBar } from '../components/ProgressBar';
 import { SectionTitle } from '../components/SectionTitle';
 import { todayKey, useDeleteWeight, useLogWeight, useWeights } from '../lib/data';
-import { friendlyDate, inlineDate } from '../lib/dates';
+import { daysBetween, friendlyDate, inlineDate } from '../lib/dates';
 import { success } from '../lib/haptics';
 import { LIMITS } from '../lib/onboarding';
 import { useProfile } from '../lib/profile';
@@ -19,6 +19,9 @@ import { FLAME_ROOM } from '../lib/trainer/flame';
 import { average } from '../lib/weight';
 
 const FIRST_WEIGHT_KG = 75;
+// Weights added to your journey can be from long ago. They belong in the chart
+// and your goal, but not in an average of how you are doing lately.
+const TREND_DAYS = 60;
 
 // Trend is the average of your latest 7 entries against the 7 before them,
 // never a day-to-day change: the normal water and glycogen swing across a
@@ -45,8 +48,9 @@ export default function WeightScreen() {
   );
 
   const trend = useMemo(() => {
-    const recent = average(entries.slice(0, 7));
-    const before = average(entries.slice(7, 14));
+    const lately = entries.filter((e) => daysBetween(e.logged_on, entries[0].logged_on) <= TREND_DAYS);
+    const recent = average(lately.slice(0, 7));
+    const before = average(lately.slice(7, 14));
     if (recent === null) return null;
     if (before === null) return `Your recent average is ${recent.toFixed(1)} kg. A trend appears after a few more days.`;
     const delta = recent - before;

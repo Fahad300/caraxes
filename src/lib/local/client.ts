@@ -49,6 +49,7 @@ const DEFAULTS: Record<string, () => Row> = {
   trainer_messages: () => ({ suggestions: [], created_at: now() }),
   day_basis: () => ({}),
   lift_targets: () => ({ created_at: now() }),
+  journey_entries: () => ({ waist_cm: null, note: null, photos: [], weight_id: null, created_at: now() }),
 };
 
 // Columns that are unique together, as in the schema.
@@ -61,6 +62,7 @@ const UNIQUE: Record<string, string[][]> = {
   trainer_notes: [['key']],
   day_basis: [['day']],
   lift_targets: [['exercise_id']],
+  journey_entries: [['day']],
 };
 
 function withDefaults(table: string, row: Row): Row {

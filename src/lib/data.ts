@@ -236,7 +236,7 @@ export function useDeleteWeight() {
 }
 
 // The history list and "latest weight" (home, profile) are separate queries.
-function invalidateWeight(queryClient: ReturnType<typeof useQueryClient>) {
+export function invalidateWeight(queryClient: ReturnType<typeof useQueryClient>) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['weights'] }),
     queryClient.invalidateQueries({ queryKey: ['latestWeight'] }),

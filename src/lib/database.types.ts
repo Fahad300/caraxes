@@ -285,6 +285,7 @@ export type Database = {
           onboarded_at: string | null;
           review_remind: boolean;
           review_minute: number | null;
+          photo: string | null;
         };
         Insert: {
           created_at?: string;
@@ -308,6 +309,7 @@ export type Database = {
           onboarded_at?: string | null;
           review_remind?: boolean;
           review_minute?: number | null;
+          photo?: string | null;
         };
         Update: {
           created_at?: string;
@@ -331,6 +333,7 @@ export type Database = {
           onboarded_at?: string | null;
           review_remind?: boolean;
           review_minute?: number | null;
+          photo?: string | null;
         };
         Relationships: [];
       };
@@ -806,6 +809,39 @@ export type Database = {
           logged_at?: string;
           logged_on?: string;
           user_id?: string;
+        };
+        Relationships: [];
+      };
+      journey_entries: {
+        Row: {
+          id: string;
+          user_id: string;
+          day: string;
+          waist_cm: number | null;
+          note: string | null;
+          photos: string[];
+          weight_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          day: string;
+          waist_cm?: number | null;
+          note?: string | null;
+          photos?: string[];
+          weight_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          day?: string;
+          waist_cm?: number | null;
+          note?: string | null;
+          photos?: string[];
+          weight_id?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };

@@ -40,6 +40,7 @@ const TABLE_NAMES = [
   'trainer_messages',
   'day_basis',
   'lift_targets',
+  'journey_entries',
 ] as const;
 
 export const tables: Record<string, Row[]> = {};
@@ -72,6 +73,7 @@ function freshProfile(): Row {
     onboarded_at: null,
     review_remind: true,
     review_minute: null,
+    photo: null,
   };
 }
 
