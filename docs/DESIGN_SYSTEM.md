@@ -103,6 +103,15 @@ replaced by a sentence, not an empty grid.
 - The AI only suggests. Every change passes the checks in
   `src/lib/trainer/suggestions.ts`, the card is written by the app from the
   checked change, and nothing is applied before Accept.
+- What you tell it to do (typed or spoken) goes the same way: the checks are in
+  `src/lib/trainer/commands.ts`, `ChangeCard` lists what will change in the
+  app's own words, and `src/lib/trainer/actions.ts` writes it only after Confirm
+  or a plain yes to the card on screen. Something new in the app that can be
+  added, changed or ticked belongs in those two files too.
+- Voice: it listens only after the microphone is tapped (or the floating Flame
+  held), shows that it does with bars that follow the voice, and stops by
+  itself. What was asked out loud is answered out loud. The recording goes to
+  the AI and is then deleted.
 - `src/lib/trainer/prompt.ts` decides what leaves the phone. Never add the
   name, date of birth or height.
 - The key lives in the Keychain (`src/lib/trainer/key.ts`). Never put a key in

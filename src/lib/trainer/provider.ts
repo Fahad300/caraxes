@@ -9,7 +9,7 @@ export interface TrainerProvider {
   ask: (key: string, ask: Ask, options?: { light?: boolean }) => Promise<unknown>;
 }
 
-export type TroubleKind = 'key' | 'region' | 'quota' | 'no-quota' | 'busy' | 'offline' | 'slow' | 'blocked' | 'unclear';
+export type TroubleKind = 'key' | 'region' | 'quota' | 'no-quota' | 'busy' | 'offline' | 'slow' | 'blocked' | 'unclear' | 'unheard';
 
 const MESSAGES: Record<TroubleKind, string> = {
   key: 'Google didn’t accept your key. Check it, or paste a new one.',
@@ -21,6 +21,7 @@ const MESSAGES: Record<TroubleKind, string> = {
   slow: 'That took too long. Try again.',
   blocked: 'The Flame couldn’t answer that one. Try asking it another way.',
   unclear: 'The Flame’s answer didn’t come through properly. Try again.',
+  unheard: 'The Flame couldn’t make out any words. Tap the mic and say it again.',
 };
 
 // Trouble the person can understand and act on.

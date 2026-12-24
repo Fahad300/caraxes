@@ -50,7 +50,14 @@
           "imageWidth": 220
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Caraxes listens when you tap the microphone, so you can talk to The Flame.",
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

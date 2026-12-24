@@ -135,13 +135,13 @@ function shape(raw: any, fallback?: Shape): Shape | null {
   return sets && low && high && low <= high ? { sets, low, high } : null;
 }
 
-const LIMITS = {
+export const LIMITS = {
   calories: { low: 1500, high: 4500, step: 10 },
   protein: { low: 50, high: 260, step: 5 },
   water: { low: 1500, high: 5000, step: 250 },
 } as const;
 
-function check(raw: any, data: TrainerData, catalog: CatalogName[]): Action | null {
+export function checkAction(raw: any, data: TrainerData, catalog: CatalogName[]): Action | null {
   const { days, entries } = references(data.routine);
   const at = entries.get(String(raw.exercise ?? '').trim().toUpperCase());
 
@@ -219,7 +219,7 @@ export function checkSuggestions(raw: unknown, data: TrainerData, catalog: Catal
   const seen = new Set<string>();
   for (const item of raw) {
     const reason = typeof item?.reason === 'string' ? item.reason.trim() : '';
-    const action = item && reason ? check(item, data, catalog) : null;
+    const action = item && reason ? checkAction(item, data, catalog) : null;
     if (!action) continue;
     const key = action.type === 'idea' ? reason : describe(action).title + action.type;
     if (seen.has(key)) continue;

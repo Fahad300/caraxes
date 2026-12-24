@@ -4,6 +4,7 @@
 import { liftChange, setsByLift, type LiftSet } from '../score';
 import { daysAgo } from '../stats';
 import { basisFor, dayLog, hasLogs, scoreFor, weekdayOf, type TrainerData } from './days';
+import { CHANGES_SCHEMA, COMMAND_RULES, stateText, type AppState } from './commands';
 import { SUGGESTIONS_SCHEMA, SUPPLEMENTS, references } from './suggestions';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -18,7 +19,7 @@ How to write:
 
 How to suggest:
 - At most 3 suggestions, only ones the logs support. None is fine.
-- A change to the routine, a target or a supplement must be one of the typed suggestions, because the user has to tap Accept before anything changes. Never say that you have changed something.
+- Your own idea for a change to the routine, a target or a supplement must be one of the typed suggestions, because the user has to tap Accept before anything changes. Never say that you have changed something.
 - Use the E and D references exactly as listed. Never write a reference in text the user reads; use the exercise's name.
 - next_weight: when every planned set reached the top of its rep range, add the smallest useful step (about 2.5 kg, or 1 to 2 kg on small lifts). When reps fell short, keep or lower the weight.
 - Food advice goes in an idea: name real foods and rough amounts that close the gap that is left.
@@ -124,9 +125,14 @@ export function trainerContext(data: TrainerData, day: string, clock: string | n
   return lines.join('\n');
 }
 
+export interface Recording {
+  mimeType: string;
+  base64: string;
+}
+
 export interface Ask {
   system: string;
-  turns: { role: 'user' | 'trainer'; text: string }[];
+  turns: { role: 'user' | 'trainer'; text: string; audio?: Recording }[];
   schema: object;
 }
 
@@ -176,14 +182,22 @@ export function workoutAsk(data: TrainerData, day: string): Ask {
 }
 
 const TURNS_KEPT = 12;
+const HEARD = text(
+  'Exactly what the user says in the recording, word for word. Write Urdu and Hindi in Latin letters. Empty if there are no words in it; never guess.'
+);
 
-export function chatAsk(data: TrainerData, day: string, clock: string, turns: Ask['turns']): Ask {
+export function chatAsk(data: TrainerData, day: string, clock: string, turns: Ask['turns'], state: AppState): Ask {
   const recent = turns.slice(-TURNS_KEPT);
   while (recent[0]?.role === 'trainer') recent.shift();
   return {
-    system: system(data, day, clock),
+    system: `${system(data, day, clock)}\n\n=== WHAT YOU CAN DO ===\n${COMMAND_RULES}\n\n${stateText(state)}`,
     turns: recent,
-    schema: answer({ reply: text('Your answer. Usually one to four sentences.') }),
+    schema: answer({
+      // First, so everything after it follows from the words that were said.
+      ...(recent.at(-1)?.audio ? { heard: HEARD } : {}),
+      changes: CHANGES_SCHEMA,
+      reply: text(`Your answer. ${recent.at(-1)?.audio ? 'It is read aloud, so one or two short sentences.' : 'Usually one to four sentences.'}`),
+    }),
   };
 }
 

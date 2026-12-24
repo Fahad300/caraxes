@@ -33,8 +33,8 @@ function useKeyboardOpen() {
   return open;
 }
 
-// The Flame, following you around the app. Tap it to open the trainer; drag it
-// anywhere along either side if it is in the way.
+// The Flame, following you around the app. Tap it to open the trainer, hold it
+// to talk; drag it anywhere along either side if it is in the way.
 export function FloatingFlame() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
@@ -94,11 +94,16 @@ export function FloatingFlame() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={busy ? 'The Flame is thinking' : 'The Flame, your AI trainer'}
-              accessibilityHint="Opens your trainer"
+              accessibilityHint="Opens your trainer. Hold to talk"
               onPress={() => {
                 if (dragged.current) return;
                 tap();
                 router.push('/trainer');
+              }}
+              onLongPress={() => {
+                if (dragged.current) return;
+                tap();
+                router.push({ pathname: '/trainer/chat', params: { talk: '1' } });
               }}
               style={({ pressed }) => [styles.press, pressed && !reduced && styles.pressed]}
             >

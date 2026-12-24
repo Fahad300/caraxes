@@ -13,6 +13,12 @@ const TIMEOUT_MS = 45_000;
 const REST_MS = 10 * 60_000; // how long to leave a used-up model alone
 const resting = new Map<string, number>();
 
+// A recording goes in as it is: https://ai.google.dev/gemini-api/docs/audio
+const partsOf = ({ text, audio }: Ask['turns'][number]) =>
+  audio
+    ? [{ inlineData: { mimeType: audio.mimeType, data: audio.base64 } }, { text: 'I said this out loud. Listen to it and answer.' }]
+    : [{ text }];
+
 async function post(model: string, key: string, ask: Ask): Promise<Response> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
@@ -24,7 +30,7 @@ async function post(model: string, key: string, ask: Ask): Promise<Response> {
       signal: abort.signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: ask.system }] },
-        contents: ask.turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
+        contents: ask.turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: partsOf(t) })),
         generationConfig: {
           responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: ask.schema } },
           thinkingConfig: { thinkingLevel: 'LOW' },

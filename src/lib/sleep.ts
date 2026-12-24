@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useAuth } from './auth';
 import { supabase } from './supabase';
 import { localDateKey } from './week';
 
@@ -65,6 +66,7 @@ export function computeSleep(
 }
 
 export function useLogSleep() {
+  const { session } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
@@ -78,6 +80,7 @@ export function useLogSleep() {
       }
       const { error } = await supabase.from('sleep_logs').upsert(
         {
+          user_id: session?.user.id ?? '', // or the night is added again instead of replaced
           logged_on: input.loggedOn,
           bed_time: bedTime,
           wake_time: wakeTime,

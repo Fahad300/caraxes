@@ -13,13 +13,15 @@ import { daysAgo } from '../stats';
 import { supabase } from '../supabase';
 import { formatTime, minuteOfDay } from '../time';
 import { localDateKey } from '../week';
+import { applyChange, checkStillThere, loadAppState, must } from './actions';
+import { changeNote, checkChanges, isNo, isYes, type ChangeSet } from './commands';
 import { basisFor, hasLogs, scoreFor, type TrainerData } from './days';
 import { gemini } from './gemini';
 import { readKey, removeKey, saveKey } from './key';
-import { chatAsk, readReview, reviewAsk, workoutAsk, type Ask, type ReviewText } from './prompt';
+import { chatAsk, readReview, reviewAsk, workoutAsk, type Ask, type Recording, type ReviewText } from './prompt';
 import { TrainerError } from './provider';
 import { reviewKey } from './reviewTime';
-import { SUPPLEMENTS, checkSuggestions, type CatalogName, type Suggestion } from './suggestions';
+import { SUPPLEMENTS, checkSuggestions, type Action, type CatalogName, type Suggestion } from './suggestions';
 
 // Swap this line to change who answers.
 export const provider = gemini;
@@ -265,22 +267,50 @@ export interface Message {
   role: 'user' | 'trainer';
   text: string;
   suggestions: Suggestion[];
+  changes: ChangeSet | null; // what you asked to have done
 }
 
 const MESSAGES = ['trainerMessages'];
 
-export function useMessages() {
-  return useQuery({
-    queryKey: MESSAGES,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('trainer_messages')
-        .select('id, role, text, suggestions')
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      return data as unknown as Message[];
-    },
+// Both kinds of card are kept in one list on the message.
+type Card = Suggestion | ChangeSet;
+const isChangeSet = (card: Card): card is ChangeSet => 'kind' in card;
+
+async function fetchMessages(): Promise<Message[]> {
+  const { data, error } = await supabase
+    .from('trainer_messages')
+    .select('id, role, text, suggestions')
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data.map((m) => {
+    const cards = (m.suggestions ?? []) as unknown as Card[];
+    return {
+      id: m.id,
+      role: m.role as Message['role'],
+      text: m.text,
+      suggestions: cards.filter((c): c is Suggestion => !isChangeSet(c)),
+      changes: cards.find(isChangeSet) ?? null,
+    };
   });
+}
+
+export function useMessages() {
+  return useQuery({ queryKey: MESSAGES, queryFn: fetchMessages });
+}
+
+// Typed, or recorded with the microphone.
+export type Question = { text: string } | { audio: Recording };
+
+export interface Answered {
+  reply: string;
+  changes: ChangeSet | null;
+  opens: string | null; // the workout to go to, once you confirmed it
+}
+
+// A "yes" to anything but the last message could confirm the wrong thing.
+function waitingCard(messages: Message[]) {
+  const last = messages.at(-1);
+  return last?.changes?.status === 'open' ? { messageId: last.id, set: last.changes } : null;
 }
 
 // Your question is saved only with its answer, so a failed one can simply be
@@ -289,20 +319,104 @@ export function useSendMessage() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ['trainer', 'chat'],
-    mutationFn: async ({ text, data }: { text: string; data: TrainerData }) => {
-      const before = queryClient.getQueryData<Message[]>(MESSAGES) ?? [];
+    mutationFn: async ({ question, data }: { question: Question; data: TrainerData }): Promise<Answered> => {
       const askedAt = new Date().toISOString();
-      const turns = [...before, { role: 'user' as const, text }].map(({ role, text: t }) => ({ role, text: t }));
-      const { raw, suggestions } = await ask(chatAsk(data, localDateKey(new Date()), clockNow(), turns), data);
-      const reply = typeof raw?.reply === 'string' ? raw.reply.trim() : '';
+      const [before, state] = await Promise.all([fetchMessages(), loadAppState()]);
+      const card = waitingCard(before);
+
+      const keep = async (text: string, reply: string, cards: Card[] = []) => {
+        const { error } = await supabase.from('trainer_messages').insert([
+          { role: 'user', text, created_at: askedAt },
+          { role: 'trainer', text: reply, suggestions: cards as unknown as Json },
+        ]);
+        if (error) throw error;
+      };
+      // Yes or no to the card on screen. Undefined when it was neither.
+      const answerCard = async (text: string): Promise<Answered | undefined> => {
+        const accept = isYes(text);
+        if (!card || !(accept || isNo(text))) return undefined;
+        const opens = await answerChanges(card.messageId, card.set, accept, data);
+        const reply = !accept ? 'Okay, I left it as it was.' : opens ? 'Opening your workout.' : 'Saved.';
+        await keep(text, reply);
+        return { reply, changes: null, opens };
+      };
+
+      if ('text' in question) {
+        const answered = await answerCard(question.text);
+        if (answered) return answered;
+      }
+
+      const turns: Ask['turns'] = before.map((m) => ({
+        role: m.role,
+        text: m.changes ? `${m.text} ${changeNote(m.changes, state.today)}` : m.text,
+      }));
+      turns.push('text' in question ? { role: 'user', text: question.text } : { role: 'user', text: '', audio: question.audio });
+      const { raw, suggestions } = await ask(chatAsk(data, state.today, clockNow(), turns, state), data);
+
+      let text = 'text' in question ? question.text : '';
+      if ('audio' in question) {
+        text = typeof raw?.heard === 'string' ? raw.heard.trim() : '';
+        if (!text) throw new TrainerError('unheard');
+        const answered = await answerCard(text);
+        if (answered) return answered;
+      }
+
+      const found = checkChanges(raw?.changes, state, data, CATALOG, uuid);
+      const changes = found?.changes.length ? found : null;
+      // With nothing left to confirm, the app says why instead of the AI, which
+      // thinks there is a card.
+      const reply = found && !changes ? found.problems.join(' ') : typeof raw?.reply === 'string' ? raw.reply.trim() : '';
       if (!reply) throw new TrainerError('unclear');
-      const { error } = await supabase.from('trainer_messages').insert([
-        { role: 'user', text, created_at: askedAt },
-        { role: 'trainer', text: reply, suggestions: suggestions as unknown as Json },
-      ]);
-      if (error) throw error;
+      // A new card takes the place of the ones still waiting.
+      if (changes) {
+        for (const m of before) {
+          if (m.changes?.status === 'open') await setStatus({ message: m.id }, m.changes.id, 'dismissed');
+        }
+      }
+      await keep(text, reply, changes ? [changes, ...suggestions] : suggestions);
+      return { reply, changes, opens: null };
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: MESSAGES }),
+    // A "yes" can have written anywhere in the app.
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+}
+
+// Carries out a card, or turns it down. Returns the workout to open, if any.
+const answering = new Set<string>();
+async function answerChanges(messageId: string, set: ChangeSet, accept: boolean, data: TrainerData): Promise<string | null> {
+  if (answering.has(set.id)) throw new Error('This is already being saved.');
+  answering.add(set.id);
+  try {
+    // A spoken yes and a tap can both arrive, and food must not be logged twice.
+    const now = (await fetchMessages()).find((m) => m.id === messageId)?.changes;
+    if (now?.status !== 'open') throw new Error('You already answered this one.');
+    if (accept) {
+      const today = localDateKey(new Date());
+      await checkStillThere(set.changes);
+      // Today keeps being scored against the plan it started with.
+      await keepBasis(data, today);
+      for (const change of set.changes) {
+        if (change.type === 'routine') await apply(change.action, data);
+        else await applyChange(change, today);
+      }
+    }
+    await setStatus({ message: messageId }, set.id, accept ? 'accepted' : 'dismissed');
+    const start = accept ? set.changes.find((c) => c.type === 'start') : undefined;
+    return start?.dayId ?? null;
+  } finally {
+    answering.delete(set.id);
+  }
+}
+
+export function useAnswerChanges(messageId: string) {
+  const queryClient = useQueryClient();
+  const { data } = useTrainerData();
+  return useMutation({
+    mutationFn: async ({ set, accept }: { set: ChangeSet; accept: boolean }) => {
+      if (!data) throw new Error('Still loading. Try again.');
+      return answerChanges(messageId, set, accept, data);
+    },
+    onSettled: () => queryClient.invalidateQueries(),
   });
 }
 
@@ -324,18 +438,13 @@ export const workoutHome = (sessionId: string): SuggestionHome => ({ note: worko
 
 const GONE = 'Your routine has changed since, so this no longer fits.';
 
-async function must(request: PromiseLike<{ error: { message: string } | null }>) {
-  const { error } = await request;
-  if (error) throw new Error(error.message);
-}
-
 async function entryExists(id: string) {
   const { data } = await supabase.from('routine_day_exercises').select('id').eq('id', id).maybeSingle();
   if (!data) throw new Error(GONE);
 }
 
 // Makes one accepted change, the same way the matching screen would.
-async function apply({ action }: Suggestion, data: TrainerData) {
+async function apply(action: Action, data: TrainerData) {
   switch (action.type) {
     case 'idea':
       return;
@@ -401,7 +510,7 @@ async function apply({ action }: Suggestion, data: TrainerData) {
 }
 
 async function setStatus(home: SuggestionHome, id: string, status: Suggestion['status']) {
-  const mark = (list: Suggestion[]) => list.map((s) => (s.id === id ? { ...s, status } : s)) as unknown as Json;
+  const mark = (list: Card[]) => list.map((s) => (s.id === id ? { ...s, status } : s)) as unknown as Json;
   if ('note' in home) {
     const { data } = await supabase.from('trainer_notes').select('content').eq('key', home.note).maybeSingle();
     if (!data) return;
@@ -418,7 +527,7 @@ async function setStatus(home: SuggestionHome, id: string, status: Suggestion['s
     await must(
       supabase
         .from('trainer_messages')
-        .update({ suggestions: mark(data.suggestions as unknown as Suggestion[]) })
+        .update({ suggestions: mark(data.suggestions as unknown as Card[]) })
         .eq('id', home.message)
     );
   }
@@ -433,7 +542,7 @@ export function useAnswerSuggestion(home: SuggestionHome) {
         if (!data) throw new Error('Still loading. Try again.');
         // Today keeps being scored against the plan it started with.
         await keepBasis(data, localDateKey(new Date()));
-        await apply(suggestion, data);
+        await apply(suggestion.action, data);
       }
       await setStatus(home, suggestion.id, accept ? 'accepted' : 'dismissed');
     },

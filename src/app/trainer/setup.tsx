@@ -13,7 +13,9 @@ import { TimePicker } from '../../components/TimePicker';
 import { success } from '../../lib/haptics';
 import { useProfile, useUpdateProfile } from '../../lib/profile';
 import { accent, dangerText, functional, spacing } from '../../lib/theme';
+import { bedtimeWithReport, eveningOf } from '../../lib/plan';
 import { formatTime } from '../../lib/time';
+import { usePlan } from '../../lib/usePlan';
 import { useDayEnd } from '../../lib/trainer/reviewTime';
 import { provider, useConnectTrainer, useDisconnectTrainer, useTrainerConnected } from '../../lib/trainer/trainer';
 
@@ -42,12 +44,16 @@ export default function TrainerSetup() {
       <SectionTitle>What The Flame sees</SectionTitle>
       <Panel style={styles.card}>
         <Text style={styles.text}>
-          With each question the app sends Google your training goal, target weight and date, and your workout, food, water,
-          sleep, supplement and weight logs. It never sends your name, date of birth or height.
+          With each question the app sends Google your training goal, target weight and date, your workout, food, water, sleep,
+          supplement and weight logs, and your routine, bedtime list, foods and saved meals. It never sends your name, date of birth or height.
+        </Text>
+        <Text style={styles.text}>
+          When you talk to it, the recording goes to Google too. The app only listens after you tap the microphone, and
+          doesn’t keep the recording.
         </Text>
         <Text style={styles.text}>
           On the free tier Google may use what is sent to improve its products, and people there may read it. So don’t type
-          anything private in the chat.
+          anything private in the chat, or say it.
         </Text>
         <Text style={styles.text}>The Flame is an AI and can be wrong. It isn’t a doctor.</Text>
       </Panel>
@@ -149,10 +155,14 @@ function DayEnd() {
   const profile = useProfile().data;
   const update = useUpdateProfile();
   const { minute } = useDayEnd();
+  const plan = usePlan();
   if (!profile || minute === null) return null;
 
   const on = profile.review_remind ?? true;
   const own = profile.review_minute ?? null;
+  // The Before bed reminder already brings the report, so there is only one.
+  const { day, weekday } = eveningOf(new Date());
+  const bedtime = own === null && plan ? bedtimeWithReport(plan, day, weekday) : undefined;
   const save = (patch: { review_remind?: boolean; review_minute?: number | null }) =>
     update.mutate(patch, { onError: (e) => Alert.alert("Couldn't save", e.message) });
 
@@ -160,7 +170,9 @@ function DayEnd() {
     <Panel style={styles.card}>
       <Text style={styles.text}>
         {on
-          ? `At ${formatTime(minute % 1440)} you’re reminded to check your daily progress.`
+          ? bedtime
+            ? `Your ${bedtime.item.title} reminder at ${formatTime(bedtime.minute)} includes checking your daily progress.`
+            : `At ${formatTime(minute % 1440)} you’re reminded to check your daily progress.`
           : `Your day is reviewed after ${formatTime(minute % 1440)}, without a reminder.`}
       </Text>
       <View style={styles.chips}>

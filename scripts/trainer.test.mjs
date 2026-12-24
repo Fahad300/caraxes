@@ -42,6 +42,10 @@ const DATA = {
   ],
   profile: { goal: 'fat_loss', targetWeightKg: 85, targetDate: null, sessionMinutes: 90, kcal: 2200, proteinLowG: 155, proteinHighG: 195, waterMl: 3000 },
 };
+const NOTHING = {
+  today: WED, evening: WED, nowMinute: 1260, foods: [], savedMeals: [], foodLogs: [], water: [], weights: [], sleep: [], supplements: [], taken: [],
+  bedtime: [], bedtimeLogs: [], plan: [], planChanges: [], workout: [], sets: [], review: { remind: true, minute: null }, targetWeightKg: 85,
+};
 let n = 0;
 const check = (...raw) => checkSuggestions(raw.map((r) => ({ reason: 'Because.', ...r })), DATA, CATALOG, () => `id${(n += 1)}`);
 const action = (raw) => check(raw)[0]?.action;
@@ -144,7 +148,7 @@ test('everyday names find the right exercise', () => {
 
 test('a chat starts on a question and stays short', () => {
   const turns = Array.from({ length: 31 }, (_, i) => ({ role: i % 2 ? 'trainer' : 'user', text: String(i) }));
-  const sent = chatAsk(DATA, WED, '9:00 PM', turns).turns;
+  const sent = chatAsk(DATA, WED, '9:00 PM', turns, NOTHING).turns;
   assert.equal(sent[0].role, 'user');
   assert.equal(sent.at(-1).text, '30');
   assert.ok(sent.length <= 12);

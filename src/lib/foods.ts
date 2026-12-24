@@ -11,7 +11,7 @@ import { supabase } from './supabase';
 // (docs/FOODS.md says where its numbers come from) and never saved with your
 // data; only the foods you make yourself are.
 
-const BUILT_IN: Food[] = (catalog as (Omit<Food, 'own' | 'basic' | 'estimate'> & { basic?: boolean; estimate?: boolean })[]).map((f) => ({
+export const BUILT_IN: Food[] = (catalog as (Omit<Food, 'own' | 'basic' | 'estimate'> & { basic?: boolean; estimate?: boolean })[]).map((f) => ({
   ...f,
   own: false,
   basic: f.basic ?? false,
@@ -53,15 +53,17 @@ function toFood(row: {
   };
 }
 
+export async function fetchOwnFoods(): Promise<Food[]> {
+  const { data, error } = await supabase.from('foods').select(FOOD_COLUMNS).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.map(toFood);
+}
+
 // Your own foods and the built-in list together.
 export function useFoods() {
   const query = useQuery({
     queryKey: ['foods'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('foods').select(FOOD_COLUMNS).order('created_at', { ascending: false });
-      if (error) throw error;
-      return data.map(toFood);
-    },
+    queryFn: fetchOwnFoods,
   });
   const own = query.data;
   const foods = useMemo(() => (own ? [...own, ...BUILT_IN] : []), [own]);
@@ -153,25 +155,27 @@ export function useLogFoods() {
 }
 
 // Another amount, or another meal.
+export async function changeFoodLog({ log, slot, grams }: { log: FoodLog; slot: MealSlot; grams: number | null }) {
+  const by = grams !== null && log.quantity_g ? grams / log.quantity_g : 1;
+  const scale = (n: number) => Math.round(n * by * 10) / 10;
+  const { error } = await supabase
+    .from('food_logs')
+    .update({
+      meal_slot: slot,
+      quantity_g: grams ?? log.quantity_g,
+      protein_g: scale(log.protein_g),
+      carbs_g: log.carbs_g === null ? null : scale(log.carbs_g),
+      fat_g: log.fat_g === null ? null : scale(log.fat_g),
+      kcal: log.kcal === null ? null : Math.round(log.kcal * by),
+    })
+    .eq('id', log.id);
+  if (error) throw error;
+}
+
 export function useChangeFoodLog() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ log, slot, grams }: { log: FoodLog; slot: MealSlot; grams: number | null }) => {
-      const by = grams !== null && log.quantity_g ? grams / log.quantity_g : 1;
-      const scale = (n: number) => Math.round(n * by * 10) / 10;
-      const { error } = await supabase
-        .from('food_logs')
-        .update({
-          meal_slot: slot,
-          quantity_g: grams ?? log.quantity_g,
-          protein_g: scale(log.protein_g),
-          carbs_g: log.carbs_g === null ? null : scale(log.carbs_g),
-          fat_g: log.fat_g === null ? null : scale(log.fat_g),
-          kcal: log.kcal === null ? null : Math.round(log.kcal * by),
-        })
-        .eq('id', log.id);
-      if (error) throw error;
-    },
+    mutationFn: changeFoodLog,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['foodLogs'] }),
   });
 }
@@ -212,26 +216,28 @@ export interface SavedMeal {
   foods: NewFoodLog[];
 }
 
+export async function fetchSavedMeals(): Promise<SavedMeal[]> {
+  const [meals, items] = await Promise.all([
+    supabase.from('meal_templates').select('id, name, meal_slot, sort_order'),
+    supabase
+      .from('meal_template_items')
+      .select('template_id, label, quantity_g, kcal, protein_g, carbs_g, fat_g, food_id, sort_order')
+      .order('sort_order', { ascending: true }),
+  ]);
+  const error = meals.error ?? items.error;
+  if (error) throw error;
+  return (meals.data ?? []).map((m) => ({
+    id: m.id,
+    name: m.name,
+    slot: m.meal_slot as MealSlot,
+    foods: (items.data ?? []).filter((i) => i.template_id === m.id).map(copyOf),
+  }));
+}
+
 export function useSavedMeals() {
   return useQuery({
     queryKey: ['savedMeals'],
-    queryFn: async (): Promise<SavedMeal[]> => {
-      const [meals, items] = await Promise.all([
-        supabase.from('meal_templates').select('id, name, meal_slot, sort_order'),
-        supabase
-          .from('meal_template_items')
-          .select('template_id, label, quantity_g, kcal, protein_g, carbs_g, fat_g, food_id, sort_order')
-          .order('sort_order', { ascending: true }),
-      ]);
-      const error = meals.error ?? items.error;
-      if (error) throw error;
-      return (meals.data ?? []).map((m) => ({
-        id: m.id,
-        name: m.name,
-        slot: m.meal_slot as MealSlot,
-        foods: (items.data ?? []).filter((i) => i.template_id === m.id).map(copyOf),
-      }));
-    },
+    queryFn: fetchSavedMeals,
   });
 }
 

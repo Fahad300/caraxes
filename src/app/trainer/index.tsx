@@ -152,15 +152,25 @@ function ReviewPanel({ day, data, fresh, finished, scoreNow }: ReviewPanelProps)
         </>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/trainer/chat')}
-        style={({ pressed }) => [styles.ask, pressed && styles.pressed]}
-      >
-        <Ionicons name="chatbubble-ellipses-outline" size={20} color={accent.emberBright} />
-        <Text style={styles.askText}>Ask The Flame anything</Text>
-        <Ionicons name="chevron-forward" size={18} color={functional.textFaint} />
-      </Pressable>
+      <View style={styles.askRow}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/trainer/chat')}
+          style={({ pressed }) => [styles.ask, pressed && styles.pressed]}
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={20} color={accent.emberBright} />
+          <Text style={styles.askText}>Ask or tell The Flame</Text>
+          <Ionicons name="chevron-forward" size={18} color={functional.textFaint} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Talk to The Flame"
+          onPress={() => router.push({ pathname: '/trainer/chat', params: { talk: '1' } })}
+          style={({ pressed }) => [styles.mic, pressed && styles.pressed]}
+        >
+          <Ionicons name="mic" size={24} color={accent.onEmber} />
+        </Pressable>
+      </View>
     </>
   );
 }
@@ -208,7 +218,10 @@ const styles = StyleSheet.create({
   point: { flexDirection: 'row', gap: spacing.sm },
   pointIcon: { marginTop: 2 },
   pointText: { flex: 1, color: functional.text, fontSize: 16, lineHeight: 22 },
+  askRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
+  mic: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: accent.ember },
   ask: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
@@ -218,7 +231,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: functional.border,
     backgroundColor: functional.raised,
-    marginBottom: spacing.sm,
   },
   askText: { flex: 1, color: functional.text, fontSize: 16, fontWeight: '600' },
   pressed: { opacity: 0.6 },
