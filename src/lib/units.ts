@@ -70,7 +70,10 @@ export function adviceFor(
     return weight > 0 && weight < was ? { kind: 'easier', weight, days: last.daysAgo } : null;
   }
   const full = last.sets.length >= plan.sets && last.sets.every((s) => (s.reps ?? 0) >= plan.repHigh);
-  return full ? { kind: 'heavier', weight: round(was + step, 2) } : null;
+  if (!full) return null;
+  // Lifted in kilograms and shown in pounds, a weight isn't round. Plates are.
+  const plates = unit === 'lb' ? onStep(was + step, 2.5) : 0;
+  return { kind: 'heavier', weight: plates > was ? plates : round(was + step, 2) };
 }
 
 // Half the working weight, to start warming up with.

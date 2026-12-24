@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { importBackup } from '../lib/backup/backup';
-import { friendlyDate } from '../lib/dates';
+import { inlineDate } from '../lib/dates';
 import { openLatestCopy, startEmpty, type StoreError } from '../lib/local/store';
 import { brand, dangerText, functional, spacing } from '../lib/theme';
 import { clockTime } from '../lib/time';
@@ -15,8 +15,9 @@ const WHY = {
   unreadable: 'Your saved data couldn’t be opened just now. That can happen when the phone is out of space. Nothing has been deleted.',
 };
 
+// Reads on in a sentence: "today, 9:41 AM".
 export const madeAtText = (iso: string) =>
-  `${friendlyDate(localDateKey(new Date(iso)), localDateKey(new Date()))}, ${clockTime(iso)}`;
+  `${inlineDate(localDateKey(new Date(iso)), localDateKey(new Date()))}, ${clockTime(iso)}`;
 
 // Instead of the app, when its data won't open. Nothing here deletes what is
 // there: a damaged file is only moved aside.
@@ -40,7 +41,7 @@ export function DataProblem({ problem, onSettled }: { problem: StoreError; onSet
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title} accessibilityRole="header">
-        Your data didn&apos;t open
+        Your data didn’t open
       </Text>
       <Text style={styles.text}>{WHY[problem.damage]}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}

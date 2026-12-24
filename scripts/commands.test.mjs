@@ -28,12 +28,12 @@ const STATE = {
   sleep: [],
   supplements: [
     { id: 'vit', name: 'Vitamin D3', dose: '1000 IU', timing: null, after: null },
-    { id: 'fish', name: 'Normega 1000 (Fish oil)', dose: null, timing: null, after: 'dinner' },
+    { id: 'fish', name: 'Marine 1000 (Fish oil)', dose: null, timing: null, after: 'dinner' },
   ],
   taken: [],
   bedtime: [
     { id: 'b1', title: 'Vitamin', opens: null, supplement_id: 'vit', weekdays: null, sort_order: 1 },
-    { id: 'b2', title: 'HairMax', opens: null, supplement_id: null, weekdays: null, sort_order: 2 },
+    { id: 'b2', title: 'Stretch', opens: null, supplement_id: null, weekdays: null, sort_order: 2 },
   ],
   bedtimeLogs: [],
   plan: [plan('lunch', 'Lunch', 'meal', 900), plan('gym', 'Gym', 'workout', 1110), plan('bedlist', 'Before bed', 'bedtime', 1380)],
@@ -107,7 +107,7 @@ test('reminders and times in the routine', () => {
 
 test('the bedtime list is ticked item by item, on the supplement list where it belongs', () => {
   assert.deepEqual(one({ type: 'tick_bedtime', ref: 'B1' }), { type: 'tick', id: 'vit', name: 'Vitamin D3', day: TODAY, taken: true });
-  assert.deepEqual(one({ type: 'tick_bedtime', ref: 'B2' }), { type: 'bedtimeTick', id: 'b2', name: 'HairMax', day: TODAY, done: true });
+  assert.deepEqual(one({ type: 'tick_bedtime', ref: 'B2' }), { type: 'bedtimeTick', id: 'b2', name: 'Stretch', day: TODAY, done: true });
   assert.match(problem({ type: 'change_activity_once', ref: 'P3', status: 'done' }), /once its list is/);
   assert.equal(one({ type: 'add_bedtime', name: 'Fish oil' }).supplementId, 'fish');
   assert.ok(problem({ type: 'add_bedtime', name: 'hairmax' }));

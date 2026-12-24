@@ -26,6 +26,8 @@ test('heavier after a full session, easier after a long break', () => {
   assert.equal(U.adviceFor(last([10, 10, 9], 7), plan, 'kg', 2.5), null);
   assert.equal(U.adviceFor(last([10, 10], 7), plan, 'kg', 2.5), null); // a set was left out
   assert.deepEqual(U.adviceFor(last([10, 10, 10], 20), plan, 'kg', 2.5), { kind: 'easier', weight: 72.5, days: 20 });
+  const inKg = { daysAgo: 7, sets: [10, 10, 10].map((reps) => ({ weight: 62.5, reps })) }; // 137.8 lb
+  assert.deepEqual(U.adviceFor(inKg, plan, 'lb', 5), { kind: 'heavier', weight: 142.5 });
   assert.equal(U.adviceFor(null, plan, 'kg', 2.5), null);
 });
 

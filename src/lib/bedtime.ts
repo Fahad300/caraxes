@@ -66,9 +66,9 @@ export const isTicked = (item: BedtimeItem, day: string, { logs, supplements, ta
     ? taken.some((t) => t.supplement_id === item.supplement_id && t.taken_on === day)
     : logs.some((l) => l.item_id === item.id && l.day === day);
 
-// "Normega 1000 (Fish oil)" is "Fish oil"; "Zinc (15 mg)" stays as it is.
+// "Marine 1000 (Fish oil)" is "Fish oil"; "Zinc (15 mg)" stays as it is.
 export const shortName = (name: string) => /\((\D[^)]*)\)\s*$/.exec(name)?.[1] ?? name;
 
-// "Vitamin, HairMax and face cream".
+// "Vitamin, Stretch and face cream".
 export const listText = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;

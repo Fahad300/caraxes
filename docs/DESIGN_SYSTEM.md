@@ -47,7 +47,9 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
   around the next activity. Their colours (`ringColors`) are the only green and
   blue in the app. The list of the day lives in Routine. Times read as 6:30 PM
   everywhere.
-- Badge pictures live in `assets/badges`, named after the badge id.
+- Badge pictures live in `assets/badges` (512 px), named after the badge id, with
+  the same ones at 252 px in `assets/badges/small` for the grid. Save them as
+  palette PNGs.
 - The workout card on Home is one tap target with a small play button in its
   progress ring, never a full-width button. Workout names are three words at most.
 - `Panel` is the only card. `PrimaryButton` is the one main action on a
@@ -66,7 +68,36 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
 - Foods are searched in one list, split into Carbs, Fat and Protein. Yours come
   first. Sources and rules: `docs/FOODS.md`.
 
+- An empty meal opens with "Same again?": yesterday's, and your usual one when
+  that is something else. One tap logs it.
+
+## Your data
+
+- `src/lib/local/`: tables in memory, mirrored row by row to SQLite. Every write
+  goes through `client.ts`, or it reports its rows to `changed()`.
+- A new column or table is a new numbered step in `upgrades.ts`. Never change a
+  step that has shipped. A copy is made before the steps run, and once a day.
+- A save that fails is said on screen (`SaveNotice`) and tried until it works.
+  Data that can't be read opens on the last good copy, and says so once.
+- The backup (`src/lib/backup/`) is one file with every row and photo, never the
+  key. It can be restored from Your data, from Welcome and from the damage
+  screen. `scripts/store.test.mjs` and `backup.test.mjs` hold these promises.
+- Counts of use and the list of problems stay on the phone. Never count a food,
+  a weight or a word of the chat.
+
+## Workouts and units
+
+- A set is one record. Correcting it changes that record; nothing is removed
+  first. Swaps, added sets and the rest timer are kept with the workout.
+- A workout belongs to the day it began and can be gone back to for four hours,
+  also after midnight. Warm-ups are numbered from 100 and count for nothing.
+- Weights are stored in kilograms. Show and read them only through
+  `src/lib/units.ts` with `useUnit()`.
+
 ## Before bed
+
+- Everyone starts with one item, today's score. Personal lists belong to the
+  person's data, never to the code: the repository is public.
 
 - One activity in the routine with one reminder, which names what is left. It
   opens the list (`/bedtime`); the activity is done once the list is.
@@ -125,6 +156,11 @@ replaced by a sentence, not an empty grid.
   held), shows that it does with bars that follow the voice, and stops by
   itself. What was asked out loud is answered out loud. The recording goes to
   the AI and is then deleted.
+- It works only after agreeing to what is sent, and from 18 (`access.ts`). When
+  what is sent changes, `privacyText.ts` and `docs/PRIVACY.md` change with it.
+- Pain, illness and medicine get a fixed answer and are not sent (`safety.ts`).
+- The models it asks are read from `config/flame-models.json` on the main branch,
+  so a retired one can be replaced without a new version of the app.
 - `src/lib/trainer/prompt.ts` decides what leaves the phone. Never add the
   name, date of birth or height.
 - The key lives in the Keychain (`src/lib/trainer/key.ts`). Never put a key in
@@ -135,8 +171,15 @@ replaced by a sentence, not an empty grid.
 ## Rewards
 
 Rules live in `src/lib/stats.ts` as pure functions of what was logged, tested
-in `scripts/*.test.mjs`. XP, ranks, badges and records are always derived
-and never stored, so undoing a set takes its XP back too.
+in `scripts/*.test.mjs` (`npm test`). XP, ranks and records are derived from the
+logs, so undoing a set takes back what it earned.
+
+- Finishing the planned sets pays, so extra sets earn nothing.
+- A badge is kept from the day it is earned (`useBadges.ts`).
+- A past day is measured against the targets it had then.
+- One missed day in seven doesn't end a streak. It isn't counted either.
+- On a busy day only the workout, protein and the weigh-in count for the score.
+- Only the gym, dinner and bedtime remind you from the start.
 
 ### App icon and onboarding art
 

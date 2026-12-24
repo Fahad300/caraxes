@@ -49,7 +49,7 @@ export default function YourDataScreen() {
           Flame isn’t in it.
         </Text>
         {make.isError ? <Text style={styles.error}>{make.error.message}</Text> : null}
-        <Button label="Make a backup" icon="save" onPress={() => make.mutate()} loading={make.isPending} disabled={restore.isPending} />
+        <Button label="Make a backup" onPress={() => make.mutate()} loading={make.isPending} disabled={restore.isPending} />
       </Panel>
 
       <SectionTitle>Restore</SectionTitle>
@@ -123,6 +123,6 @@ const styles = StyleSheet.create({
   note: { color: functional.textDim, fontSize: 14, lineHeight: 20 },
   error: { color: dangerText, fontSize: 15, lineHeight: 21 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
-  rowLabel: { flex: 1, color: functional.textDim, fontSize: 15 },
-  rowValue: { flexShrink: 1, color: functional.text, fontSize: 15, fontWeight: '700', textAlign: 'right', fontVariant: ['tabular-nums'] },
+  rowLabel: { flexGrow: 1, flexShrink: 1, flexBasis: '45%', color: functional.textDim, fontSize: 15 },
+  rowValue: { flexShrink: 1, maxWidth: '55%', color: functional.text, fontSize: 15, fontWeight: '700', textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { usePathname } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,23 +8,28 @@ import { recordError } from '../lib/errorLog';
 import { flush, onSaveState, saveState } from '../lib/local/store';
 import { accent, functional, radius, spacing } from '../lib/theme';
 
+// The screens that show it in a place of their own.
+const OWN = ['/workout-session', '/your-data'];
+// Under the title bar, so the way back stays in reach.
+const TITLE_BAR = 52;
+
 export const useSaveState = () => useSyncExternalStore(onSaveState, saveState, saveState);
 
 // Says so while something couldn't be written to the phone. The app keeps
-// trying by itself and this goes away once it worked. Screens that open over
-// everything else, like the workout, place their own.
+// trying by itself and this goes away once it worked.
 export function SaveNotice({ floating = false }: { floating?: boolean }) {
   const insets = useSafeAreaInsets();
+  const path = usePathname();
   const failing = useSaveState() === 'failing';
   useEffect(() => {
     if (failing && floating) recordError('save', 'A change could not be written');
   }, [failing, floating]);
 
-  if (!failing) return null;
+  if (!failing || (floating && OWN.includes(path))) return null;
   return (
     <View
       pointerEvents="box-none"
-      style={floating ? [styles.floating, { top: insets.top + spacing.xs }] : styles.inline}
+      style={floating ? [styles.floating, { top: insets.top + TITLE_BAR }] : styles.inline}
       accessibilityLiveRegion="assertive"
     >
       <View style={styles.pill}>
