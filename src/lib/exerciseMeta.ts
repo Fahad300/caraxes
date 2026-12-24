@@ -2,6 +2,7 @@
 // their own. The starting routine uses gym-floor names ("Bench press") that
 // don't match a catalog entry, so those are mapped to the closest movement
 // here, at read time; nothing stored changes.
+import { clipUrl } from './exerciseClips';
 import { CATALOG_EXERCISES } from './local/catalog';
 import type { Row } from './local/store';
 
@@ -49,6 +50,7 @@ const byName = new Map(CATALOG_EXERCISES.map((e) => [String(e.name).toLowerCase(
 
 export interface ExerciseMeta {
   images: string[]; // full URLs: start and end position
+  clip: string | null; // full URL of a short video, where there is one
   primaryMuscles: string[];
   secondaryMuscles: string[];
   equipment: string | null;
@@ -57,6 +59,7 @@ export interface ExerciseMeta {
 
 const NONE: ExerciseMeta = {
   images: [],
+  clip: null,
   primaryMuscles: [],
   secondaryMuscles: [],
   equipment: null,
@@ -66,6 +69,7 @@ const NONE: ExerciseMeta = {
 function toMeta(row: Row): ExerciseMeta {
   return {
     images: (row.images ?? []).map((path: string) => `${EXERCISE_IMAGE_BASE}${path}`),
+    clip: clipUrl(row.external_id),
     primaryMuscles: row.primary_muscles ?? [],
     secondaryMuscles: row.secondary_muscles ?? [],
     equipment: row.equipment ?? null,

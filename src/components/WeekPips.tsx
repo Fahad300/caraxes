@@ -1,26 +1,50 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { DayProgress } from '../lib/useWeekProgress';
+import { useActiveRoutine } from '../lib/routine';
 import { accent, functional } from '../lib/theme';
+import type { DayProgress } from '../lib/useWeekProgress';
+import { workoutIcon } from '../lib/workoutIcon';
+import { ProgressRing } from './ProgressRing';
 
-// The training week at a glance: done, partly done, today, still to come.
+const SIZE = 46;
+
+// The training week at a glance: what each day trains, and how far it got. The
+// ring fills with your sets; a finished day is solid, with a tick.
 export function WeekPips({ days }: { days: DayProgress[] }) {
+  const routine = useActiveRoutine().data;
   return (
     <View style={styles.row}>
       {days.map((d) => {
-        const partial = !d.done && d.loggedSets > 0;
+        const day = routine?.days.find((r) => r.id === d.key);
+        const title = day?.focus ?? day?.name ?? d.label;
+        const active = d.isToday || d.loggedSets > 0;
+        const icon = (
+          <MaterialCommunityIcons
+            name={workoutIcon(title)}
+            size={24}
+            color={d.done ? accent.onEmber : active ? accent.emberBright : functional.textDim}
+          />
+        );
         return (
           <View
             key={d.key}
             accessible
-            accessibilityLabel={`${d.shortLabel}: ${d.loggedSets} of ${d.plannedSets} sets`}
+            accessibilityLabel={`${d.shortLabel}, ${title}: ${d.done ? 'done' : `${d.loggedSets} of ${d.plannedSets} sets`}`}
             style={styles.day}
           >
-            <View style={[styles.pip, d.isToday && styles.today, partial && styles.partial, d.done && styles.done]}>
-              {d.done ? <Ionicons name="checkmark" size={16} color={accent.onEmber} /> : null}
-              {partial ? <View style={styles.dot} /> : null}
-            </View>
+            {d.done ? (
+              <View>
+                <View style={styles.done}>{icon}</View>
+                <View style={styles.tick}>
+                  <Ionicons name="checkmark" size={12} color={accent.emberBright} />
+                </View>
+              </View>
+            ) : (
+              <ProgressRing size={SIZE} strokeWidth={3} fraction={d.plannedSets > 0 ? d.loggedSets / d.plannedSets : 0}>
+                {icon}
+              </ProgressRing>
+            )}
             <Text style={[styles.label, d.isToday && styles.labelToday]}>{d.shortLabel}</Text>
           </View>
         );
@@ -30,22 +54,29 @@ export function WeekPips({ days }: { days: DayProgress[] }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: { alignItems: 'center', gap: 4, minWidth: 36 },
-  pip: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: functional.border,
+  row: { flexDirection: 'row', justifyContent: 'space-around' },
+  day: { alignItems: 'center', gap: 6 },
+  done: {
+    width: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
+    backgroundColor: accent.ember,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tick: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: functional.elevated,
     backgroundColor: functional.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  today: { borderColor: accent.ember },
-  partial: { backgroundColor: accent.emberWash, borderColor: accent.ember },
-  done: { backgroundColor: accent.ember, borderColor: accent.ember },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: accent.ember },
-  label: { color: functional.textDim, fontSize: 12, fontWeight: '600' },
+  label: { color: functional.textDim, fontSize: 13, fontWeight: '600' },
   labelToday: { color: functional.text, fontWeight: '800' },
 });

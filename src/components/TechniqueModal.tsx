@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { exerciseMeta } from '../lib/exerciseMeta';
 import { functional, radius, spacing } from '../lib/theme';
 import { Display } from './Display';
-import { ExerciseHero } from './session/ExerciseHero';
+import { ExerciseClip } from './session/ExerciseClip';
 import { MuscleTags, TechniqueSteps } from './TechniqueSteps';
 
 interface Props {
@@ -31,7 +31,7 @@ export function TechniqueModal({ exerciseId, name, onClose }: Props) {
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
-          <ExerciseHero images={meta.images} name={name} playing />
+          <ExerciseClip clip={meta.clip} images={meta.images} name={name} />
           <MuscleTags meta={meta} />
           <TechniqueSteps meta={meta} />
         </ScrollView>

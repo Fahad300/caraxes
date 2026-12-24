@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineChart } from '../components/Charts';
 import { Display } from '../components/Display';
 import { Panel } from '../components/Panel';
-import { ExerciseHero } from '../components/session/ExerciseHero';
+import { ExerciseClip } from '../components/session/ExerciseClip';
 import { MuscleTags, TechniqueSteps } from '../components/TechniqueSteps';
 import { todayKey } from '../lib/data';
 import { friendlyDate } from '../lib/dates';
@@ -42,7 +42,7 @@ export default function ExerciseScreen() {
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + FLAME_ROOM }]}
     >
-      <ExerciseHero images={meta.images} name={name} playing />
+      <ExerciseClip clip={meta.clip} images={meta.images} name={name} />
 
       <View style={styles.block}>
         <Display size={25} accessibilityRole="header">
