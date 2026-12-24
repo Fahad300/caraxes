@@ -16,6 +16,7 @@ export const PLAN_ICON = {
   water: 'water-outline',
   supplements: 'medkit-outline',
   weight: 'scale-outline',
+  bedtime: 'bed-outline',
   sleep: 'moon-outline',
   other: 'time-outline',
 } as const satisfies Record<PlanKind, string>;
@@ -30,21 +31,29 @@ interface Props {
 
 // One activity today. The row opens it, to move or change; the circle ticks it.
 // A meal's circle opens the meal instead: logging the food is what ticks it.
+// The bedtime list opens too, and is ticked once everything on it is.
 export function PlanRow({ entry, day, nowMinute, isNext, onPress }: Props) {
   const change = useChangePlanDay();
-  const { item, minute, status, note, moved, food } = entry;
+  const { item, minute, status, note, moved, food, checklist } = entry;
   const done = status === 'done';
   const over = status !== null;
   const isMeal = item.kind === 'meal';
+  const isList = item.kind === 'bedtime';
 
   const detail = [
     status === 'skipped' ? 'Skipped' : isNext ? untilText(minute, nowMinute) : null,
     moved && !over ? `${isNext ? 'usually' : 'Usually'} ${formatTime(item.minute)}` : null,
     note,
+    checklist ? `${checklist.done} of ${checklist.total} done` : null,
     food ? `${foodCount(food.count)}, ${food.kcal} kcal, ${food.protein} g protein` : isMeal && done ? 'No food logged' : null,
   ].filter(Boolean);
 
   function toggle() {
+    if (isList) {
+      tap();
+      router.push('/bedtime');
+      return;
+    }
     if (isMeal && (food || !done)) {
       tap();
       router.push(mealHref(slotOfItem(item), item.id));
@@ -81,15 +90,15 @@ export function PlanRow({ entry, day, nowMinute, isNext, onPress }: Props) {
         </View>
       </Pressable>
       <Pressable
-        accessibilityRole={isMeal ? 'button' : 'checkbox'}
-        accessibilityState={isMeal ? undefined : { checked: done }}
-        accessibilityLabel={!isMeal ? `${item.title} done` : food ? `See ${item.title}` : done ? `Mark ${item.title} as not done` : `Log ${item.title}`}
+        accessibilityRole={isMeal || isList ? 'button' : 'checkbox'}
+        accessibilityState={isMeal || isList ? undefined : { checked: done }}
+        accessibilityLabel={isList ? `Open ${item.title}` : !isMeal ? `${item.title} done` : food ? `See ${item.title}` : done ? `Mark ${item.title} as not done` : `Log ${item.title}`}
         disabled={change.isPending}
         onPress={toggle}
         style={styles.checkArea}
       >
         <View style={[styles.check, done && styles.checkOn]}>
-          {done ? <Ionicons name="checkmark" size={17} color={accent.onEmber} /> : isMeal ? <Ionicons name="add" size={18} color={functional.textDim} /> : null}
+          {done ? <Ionicons name="checkmark" size={17} color={accent.onEmber} /> : isMeal || isList ? <Ionicons name={isMeal ? 'add' : 'chevron-forward'} size={18} color={functional.textDim} /> : null}
         </View>
       </Pressable>
     </View>

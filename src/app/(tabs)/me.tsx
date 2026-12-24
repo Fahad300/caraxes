@@ -29,6 +29,7 @@ const LINKS: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () 
   { label: 'The Flame, your AI trainer', icon: 'flame-outline', onPress: open('/trainer/setup') },
   { label: 'Go through setup again', icon: 'refresh-outline', onPress: () => setSetupOpen(true) },
   { label: 'Supplements', icon: 'medkit-outline', onPress: open('/supplements') },
+  { label: 'Before bed', icon: 'bed-outline', onPress: open('/bedtime') },
   { label: 'Erase data', icon: 'trash-outline', onPress: open('/delete-account') },
 ];
 

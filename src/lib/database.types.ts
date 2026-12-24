@@ -534,6 +534,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      bedtime_items: {
+        Row: {
+          id: string;
+          title: string;
+          opens: string | null;
+          supplement_id: string | null;
+          weekdays: number[] | null;
+          sort_order: number;
+          user_id: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          opens?: string | null;
+          supplement_id?: string | null;
+          weekdays?: number[] | null;
+          sort_order?: number;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          opens?: string | null;
+          supplement_id?: string | null;
+          weekdays?: number[] | null;
+          sort_order?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      bedtime_logs: {
+        Row: {
+          id: string;
+          item_id: string;
+          day: string;
+          logged_at: string;
+          user_id: string;
+        };
+        Insert: {
+          id?: string;
+          item_id: string;
+          day: string;
+          logged_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          item_id?: string;
+          day?: string;
+          logged_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       plan_items: {
         Row: {
           id: string;
@@ -702,6 +756,7 @@ export type Database = {
           is_active: boolean;
           name: string;
           protein_g: number;
+          remind_after: string | null;
           sort_order: number;
           timing: string | null;
           user_id: string;
@@ -712,6 +767,7 @@ export type Database = {
           is_active?: boolean;
           name: string;
           protein_g?: number;
+          remind_after?: string | null;
           sort_order?: number;
           timing?: string | null;
           user_id?: string;
@@ -722,6 +778,7 @@ export type Database = {
           is_active?: boolean;
           name?: string;
           protein_g?: number;
+          remind_after?: string | null;
           sort_order?: number;
           timing?: string | null;
           user_id?: string;

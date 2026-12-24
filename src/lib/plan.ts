@@ -1,9 +1,10 @@
 // Your day as a list of timed activities, and the reminders that follow from
 // it. Pure functions, tested in scripts/plan.test.mjs.
-import { foodByItem, slotOfItem, totalsOf, type FoodLog, type MealSlot, type Totals } from './meals';
-import { DAY_MINUTES, formatTime } from './time';
+import { bedtimeItemsOn, isTicked, listText, shortName, type BedtimeItem, type Ticks } from './bedtime';
+import { SLOT_LABEL, asSlot, foodByItem, slotOfItem, slotOfLog, totalsOf, type FoodLog, type MealSlot, type Totals } from './meals';
+import { DAY_MINUTES, formatTime, minuteOfDay } from './time';
 
-export const PLAN_KINDS = ['meal', 'workout', 'water', 'supplements', 'weight', 'sleep', 'other'] as const;
+export const PLAN_KINDS = ['meal', 'workout', 'water', 'supplements', 'weight', 'bedtime', 'sleep', 'other'] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number];
 
 export interface PlanItem {
@@ -30,6 +31,7 @@ export interface PlanEntry {
   status: PlanChange['status'];
   note: string | null;
   food: Totals | null; // what was logged for this meal
+  checklist: { done: number; total: number } | null; // how far the bedtime list is
 }
 
 // Where everyone starts. Fixed ids, so the list is the same until it is edited.
@@ -42,6 +44,7 @@ export const DEFAULT_PLAN: PlanItem[] = (
     ['gym', 'Gym', 'workout', 18, 30],
     ['supplements', 'Supplements', 'supplements', 20, 30],
     ['dinner', 'Dinner', 'meal', 21, 30],
+    ['before-bed', 'Before bed', 'bedtime', 23, 0],
     ['bed', 'Bed', 'sleep', 23, 30],
   ] as const
 ).map(([id, title, kind, hour, minute]) => ({
@@ -58,25 +61,41 @@ export interface Plan {
   changes: PlanChange[];
   workouts: Record<number, string>; // weekday -> what you train
   eaten?: { day: string; logs: FoodLog[] }; // today's food
+  bedtime?: BedtimeItem[];
+  ticks?: Ticks; // supplements and the bedtime list, from yesterday on
+}
+
+// How far the bedtime list is on one day, or null when it has nothing that day.
+function bedtimeOn(plan: Plan, day: string, weekday: number) {
+  if (!plan.bedtime || !plan.ticks) return undefined;
+  const items = bedtimeItemsOn(plan.bedtime, weekday);
+  if (!items.length) return null;
+  const ticks = plan.ticks;
+  return { items, left: items.filter((i) => !isTicked(i, day, ticks)) };
 }
 
 // Everything on one day, in time order. A meal is done once food is logged for
-// it, so the routine and the Meals page always say the same.
+// it, and the bedtime list once all of it is ticked, so the routine always says
+// the same as their own pages.
 export function planFor(plan: Plan, day: string, weekday: number): PlanEntry[] {
+  const bedtime = bedtimeOn(plan, day, weekday);
   const entries = plan.items
+    .filter((item) => item.kind !== 'bedtime' || bedtime !== null)
     .filter((item) =>
       item.weekdays ? item.weekdays.includes(weekday) : item.kind !== 'workout' || weekday in plan.workouts
     )
     .map((item): PlanEntry => {
       const change = plan.changes.find((c) => c.item_id === item.id && c.day === day);
       const minute = change?.minute ?? item.minute;
+      const list = item.kind === 'bedtime' ? bedtime : null;
       return {
         item,
         minute,
         moved: minute !== item.minute,
-        status: change?.status ?? null,
+        status: list && !list.left.length ? 'done' : (change?.status ?? null),
         note: item.kind === 'workout' ? (plan.workouts[weekday] ?? null) : null,
         food: null,
+        checklist: list ? { done: list.items.length - list.left.length, total: list.items.length } : null,
       };
     })
     .sort((a, b) => a.minute - b.minute);
@@ -135,6 +154,7 @@ const BODY: Record<PlanKind, string> = {
   water: 'Have a glass and log it.',
   supplements: 'Take them and tick them off.',
   weight: 'Step on the scale and log it.',
+  bedtime: 'Go through your list for tonight.',
   sleep: 'Time to wind down.',
   other: 'It’s time.',
 };
@@ -153,12 +173,74 @@ export interface ReviewReminder {
   done: Record<string, string>; // reviewed days, and when that was
 }
 
+const late = (minute: number) => (minute < NIGHT_ENDS ? minute + DAY_MINUTES : minute);
+
+// The day whose evening it still is: at 12:30 AM, the one that just ended.
+export function eveningOf(now: Date): { day: string; weekday: number } {
+  const evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() - NIGHT_ENDS);
+  return { day: dateKey(evening), weekday: ((evening.getDay() + 6) % 7) + 1 };
+}
+
+// The bedtime reminder that already brings The Flame's report on that weekday,
+// so the report needs no reminder of its own.
+export const bedtimeWithReport = (plan: Plan, day: string, weekday: number): PlanEntry | undefined =>
+  bedtimeItemsOn(plan.bedtime ?? [], weekday).some((i) => i.opens === 'flame')
+    ? planFor(plan, day, weekday).find((e) => e.item.kind === 'bedtime' && e.item.remind)
+    : undefined;
+
+const AFTER_MEAL = 10;
+const MEAL_NOT_LOGGED = 60;
+const EARLY_MEAL = 2 * 60;
+const USUAL_MEAL: Record<MealSlot, number> = { breakfast: 11 * 60, lunch: 15 * 60, snacks: 18 * 60, dinner: 21 * 60 + 30 };
+
+// What is taken after a meal: shortly after the meal is logged, or an hour
+// after its time when it isn't.
+function afterMeals(plan: Plan, day: string, entries: PlanEntry[]): { slot: MealSlot; minute: number; names: string[]; logged: boolean }[] {
+  const bySlot = new Map<MealSlot, string[]>();
+  for (const s of plan.ticks?.supplements ?? []) {
+    const slot = asSlot(s.remind_after);
+    if (!slot || plan.ticks?.taken.some((t) => t.supplement_id === s.id && t.taken_on === day)) continue;
+    bySlot.set(slot, [...(bySlot.get(slot) ?? []), shortName(s.name)]);
+  }
+  return [...bySlot].map(([slot, names]) => {
+    const meals = entries.filter((e) => e.item.kind === 'meal' && slotOfItem(e.item) === slot);
+    const planned = meals.length ? Math.max(...meals.map((e) => e.minute)) : USUAL_MEAL[slot];
+    const eaten = (plan.eaten?.day === day ? plan.eaten.logs : [])
+      .filter((l) => slotOfLog(l) === slot)
+      .map((l) => minuteOfDay(new Date(l.logged_at)))
+      .filter((minute) => minute >= NIGHT_ENDS); // earlier is the night before
+    // Food logged long before the meal is planned, not eaten.
+    const last = eaten.length ? Math.max(...eaten) : null;
+    const minute =
+      last === null ? planned + MEAL_NOT_LOGGED : (last < planned - EARLY_MEAL ? planned : last) + AFTER_MEAL;
+    return { slot, names, logged: last !== null, minute: Math.min(DAY_MINUTES - 1, minute) };
+  });
+}
+
+// The supplements the general reminder is about: not those that come after a
+// meal or on tonight's bedtime list. Undefined when there is no list to go by.
+function supplementsLeft(plan: Plan, day: string, weekday: number, entries: PlanEntry[]): string[] | undefined {
+  if (!plan.ticks?.supplements.length) return undefined;
+  const { supplements, taken } = plan.ticks;
+  const atBedtime = entries.some((e) => e.item.kind === 'bedtime') ? bedtimeItemsOn(plan.bedtime ?? [], weekday) : [];
+  return supplements
+    .filter((s) => !asSlot(s.remind_after) && !atBedtime.some((i) => i.supplement_id === s.id))
+    .filter((s) => !taken.some((t) => t.supplement_id === s.id && t.taken_on === day))
+    .map((s) => shortName(s.name));
+}
+
+function bodyOf(plan: Plan, day: string, weekday: number, { item, note }: PlanEntry, left: string[] | undefined): string {
+  if (note) return `Today is ${note}.`;
+  if (item.kind === 'supplements' && left) return `${listText(left)}.`;
+  const bedtime = item.kind === 'bedtime' ? bedtimeOn(plan, day, weekday) : null;
+  return bedtime?.left.length ? `${listText(bedtime.left.map((i) => i.title))}.` : BODY[item.kind];
+}
+
 // When a day is over: the time you set, or half an hour before bed. Past
 // midnight it counts on, so 12:30 AM is 1470.
 export function reviewMinute(plan: Plan, day: string, own: number | null): number {
   const [y, m, d] = day.split('-').map(Number);
   const weekday = ((new Date(y, m - 1, d).getDay() + 6) % 7) + 1;
-  const late = (minute: number) => (minute < NIGHT_ENDS ? minute + DAY_MINUTES : minute);
   if (own !== null) return late(own);
   const beds = planFor(plan, day, weekday).filter((e) => e.item.kind === 'sleep').map((e) => late(e.minute));
   return beds.length ? Math.max(...beds) - BEFORE_BED : NO_BEDTIME;
@@ -177,21 +259,40 @@ export function upcomingReminders(
   for (let i = -1; i < days; i += 1) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
     const day = dateKey(date);
-    for (const { item, minute, status, note } of planFor(plan, day, ((date.getDay() + 6) % 7) + 1)) {
+    const weekday = ((date.getDay() + 6) % 7) + 1;
+    const entries = planFor(plan, day, weekday);
+    const left = supplementsLeft(plan, day, weekday, entries);
+    for (const entry of entries) {
+      const { item, minute, status } = entry;
       if (!item.remind || status !== null) continue;
-      const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minute / 60), minute % 60);
+      if (item.kind === 'supplements' && left && !left.length) continue;
+      // The bedtime list belongs to the evening, also when it is past midnight.
+      const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, item.kind === 'bedtime' ? late(minute) : minute);
       if (at <= now) continue;
       reminders.push({
         id: `${REMINDER_PREFIX}${item.id}:${day}:${minute}`,
         at,
         title: `${item.title}, ${formatTime(minute)}`,
-        body: note ? `Today is ${note}.` : BODY[item.kind],
+        body: bodyOf(plan, day, weekday, entry, left),
         kind: item.kind,
         slot: item.kind === 'meal' ? slotOfItem(item) : undefined,
         day,
       });
     }
-    if (review) {
+    for (const { slot, minute, names, logged } of afterMeals(plan, day, entries)) {
+      const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, minute);
+      if (at <= now) continue;
+      const meal = SLOT_LABEL[slot].toLowerCase();
+      reminders.push({
+        id: `${REMINDER_PREFIX}after-${slot}:${day}:${minute}`,
+        at,
+        title: `${listText(names)}, after ${meal}`,
+        body: logged ? 'Take it now and tick it off.' : `No ${meal} logged yet. Take it once you’ve eaten.`,
+        kind: 'supplements',
+        day,
+      });
+    }
+    if (review && !(review.minute === null && bedtimeWithReport(plan, day, weekday))) {
       const minute = reviewMinute(plan, day, review.minute);
       const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, minute);
       // An early look at the day doesn't replace the evening one.

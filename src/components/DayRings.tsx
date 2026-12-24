@@ -25,6 +25,14 @@ interface Props {
   waterTarget: number;
 }
 
+// Logging the food is what ticks a meal off, and the bedtime list has its own
+// page; anything else is ticked right here.
+const ACTION = {
+  meal: { label: 'Log', icon: 'add' },
+  bedtime: { label: 'Open', icon: 'chevron-forward' },
+  tick: { label: 'Done', icon: 'checkmark' },
+} as const;
+
 const openDay = () => router.push({ pathname: '/plan', params: { show: 'day' } });
 const litres = (ml: number) => (ml / 1000).toFixed(ml % 100 === 0 ? 1 : 2);
 
@@ -45,6 +53,8 @@ export function DayRings({ proteinG, proteinTarget, waterMl, waterTarget }: Prop
     { key: 'water', fraction: waterTarget ? waterMl / waterTarget : 0, colors: ringColors.water, icon: 'water' },
   ];
   const allClosed = rings.every((r) => r.fraction >= 1);
+  const kind = next?.item.kind;
+  const action = ACTION[kind === 'meal' || kind === 'bedtime' ? kind : 'tick'];
   const until = next ? untilText(next.minute, nowMinute) : null;
 
   return (
@@ -110,12 +120,15 @@ export function DayRings({ proteinG, proteinTarget, waterMl, waterTarget }: Prop
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={next.item.kind === 'meal' ? `Log ${next.item.title}` : `Mark ${next.item.title} as done`}
+            accessibilityLabel={action === ACTION.tick ? `Mark ${next.item.title} as done` : `${action.label} ${next.item.title}`}
             disabled={change.isPending}
             onPress={() => {
-              // Logging the food is what ticks a meal off.
               if (next.item.kind === 'meal') {
                 router.push(mealHref(slotOfItem(next.item), next.item.id));
+                return;
+              }
+              if (next.item.kind === 'bedtime') {
+                router.push('/bedtime');
                 return;
               }
               success();
@@ -126,8 +139,8 @@ export function DayRings({ proteinG, proteinTarget, waterMl, waterTarget }: Prop
             }}
             style={({ pressed }) => [styles.done, pressed && styles.pressed]}
           >
-            <Ionicons name={next.item.kind === 'meal' ? 'add' : 'checkmark'} size={20} color={accent.emberBright} />
-            <Text style={styles.doneText}>{next.item.kind === 'meal' ? 'Log' : 'Done'}</Text>
+            <Ionicons name={action.icon} size={20} color={accent.emberBright} />
+            <Text style={styles.doneText}>{action.label}</Text>
           </Pressable>
         </View>
       ) : total === 0 ? (

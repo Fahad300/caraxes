@@ -66,6 +66,18 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
 - Foods are searched in one list, split into Carbs, Fat and Protein. Yours come
   first. Sources and rules: `docs/FOODS.md`.
 
+## Before bed
+
+- One activity in the routine with one reminder, which names what is left. It
+  opens the list (`/bedtime`); the activity is done once the list is.
+- An item tied to a supplement is ticked on the supplement list, never twice.
+- With The Flame's report on the list, its separate daily reminder stays off,
+  unless it has a time of its own.
+- A supplement can be taken after a meal (`remind_after`): it reminds 10 minutes
+  after that meal is logged, or an hour after the meal's time when it isn't. The
+  general supplements reminder leaves those out.
+- Until 5 AM it is still the evening before (`eveningOf` in `src/lib/plan.ts`).
+
 ## Charts
 
 One series, one hue. The line's x axis is real time. The latest value is always

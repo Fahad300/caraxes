@@ -102,6 +102,7 @@ function RootNavigator() {
           <Stack.Screen name="meals" options={{ headerShown: false }} />
           <Stack.Screen name="water" options={{ title: 'Water' }} />
           <Stack.Screen name="supplements" options={{ title: 'Supplements' }} />
+          <Stack.Screen name="bedtime" options={{ title: 'Before bed' }} />
           <Stack.Screen name="weight" options={{ title: 'Body weight' }} />
           <Stack.Screen name="sleep" options={{ title: 'Sleep' }} />
           <Stack.Screen name="profile" options={{ title: 'Details and targets' }} />

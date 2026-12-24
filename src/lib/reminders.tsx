@@ -16,6 +16,7 @@ const HREF: Record<Exclude<PlanKind, 'meal'>, Href | null> = {
   water: '/water',
   supplements: '/supplements',
   weight: '/weight',
+  bedtime: '/bedtime',
   sleep: '/sleep',
   other: null,
 };

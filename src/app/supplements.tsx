@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button } from '../components/Button';
 import { Callout } from '../components/Callout';
@@ -12,6 +12,7 @@ import {
   todayKey,
   useAddSupplement,
   useArchiveSupplement,
+  useRemindAfter,
   useSupplementLogs,
   useSupplements,
   useToggleSupplement,
@@ -35,6 +36,7 @@ export default function SupplementsScreen() {
   const toggle = useToggleSupplement();
   const addSupplement = useAddSupplement();
   const archive = useArchiveSupplement();
+  const remindAfter = useRemindAfter();
 
   // Day to day this is a checklist; adding and removing stay out of the way.
   const [editing, setEditing] = useState(false);
@@ -117,42 +119,61 @@ export default function SupplementsScreen() {
       }
       renderItem={({ item }) => {
         const isTaken = taken.has(item.id);
-        const detail = [item.dose, item.timing].filter(Boolean).join(', ');
+        const detail = [item.dose, item.timing, item.remind_after && !editing ? `reminder after ${item.remind_after}` : null].filter(Boolean).join(', ');
         return (
-          <View style={[styles.row, isTaken && !editing && styles.rowTaken]}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: isTaken }}
-              accessibilityLabel={detail ? `${item.name}, ${detail}` : item.name}
-              disabled={editing || toggle.isPending}
-              onPress={() => {
-                tap();
-                toggle.mutate(
-                  { supplementId: item.id, taken: isTaken, dateKey },
-                  { onError: (e) => Alert.alert("Couldn't update", e.message) }
-                );
-              }}
-              style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
-            >
-              {editing ? null : (
-                <View style={[styles.check, isTaken && styles.checkOn]}>
-                  {isTaken ? <Ionicons name="checkmark" size={18} color={accent.onEmber} /> : null}
-                </View>
-              )}
-              <View style={styles.rowText}>
-                <Text style={styles.name}>{item.name}</Text>
-                {detail ? <Text style={styles.meta}>{detail}</Text> : null}
-              </View>
-            </Pressable>
-            {editing ? (
+          <View style={[styles.card, isTaken && !editing && styles.rowTaken]}>
+            <View style={styles.row}>
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${item.name}`}
-                onPress={() => confirmRemove(item.id, item.name)}
-                style={styles.remove}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: isTaken }}
+                accessibilityLabel={detail ? `${item.name}, ${detail}` : item.name}
+                disabled={editing || toggle.isPending}
+                onPress={() => {
+                  tap();
+                  toggle.mutate(
+                    { supplementId: item.id, taken: isTaken, dateKey },
+                    { onError: (e) => Alert.alert("Couldn't update", e.message) }
+                  );
+                }}
+                style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
               >
-                <Ionicons name="trash-outline" size={20} color={dangerText} />
+                {editing ? null : (
+                  <View style={[styles.check, isTaken && styles.checkOn]}>
+                    {isTaken ? <Ionicons name="checkmark" size={18} color={accent.onEmber} /> : null}
+                  </View>
+                )}
+                <View style={styles.rowText}>
+                  <Text style={styles.name}>{item.name}</Text>
+                  {detail ? <Text style={styles.meta}>{detail}</Text> : null}
+                </View>
               </Pressable>
+              {editing ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${item.name}`}
+                  onPress={() => confirmRemove(item.id, item.name)}
+                  style={styles.remove}
+                >
+                  <Ionicons name="trash-outline" size={20} color={dangerText} />
+                </Pressable>
+              ) : null}
+            </View>
+            {editing ? (
+              <View style={styles.remind}>
+                <Text style={styles.remindText}>Remind me after dinner</Text>
+                <Switch
+                  accessibilityLabel={`Remind me of ${item.name} after dinner`}
+                  value={item.remind_after === 'dinner'}
+                  onValueChange={(on) =>
+                    remindAfter.mutate(
+                      { id: item.id, meal: on ? 'dinner' : null },
+                      { onError: (e) => Alert.alert("Couldn't save", e.message) }
+                    )
+                  }
+                  trackColor={{ true: accent.ember, false: functional.border }}
+                  thumbColor={functional.text}
+                />
+              </View>
             ) : null}
           </View>
         );
@@ -204,9 +225,18 @@ const styles = StyleSheet.create({
   header: { gap: spacing.md, marginBottom: spacing.sm },
   count: { color: functional.text, fontSize: 40, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   countLabel: { color: functional.textDim, fontSize: 17, fontWeight: '600', letterSpacing: 0 },
-  row: {
+  row: { flexDirection: 'row', alignItems: 'center' },
+  remind: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 52,
+    marginHorizontal: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: functional.border,
+  },
+  remindText: { color: functional.textDim, fontSize: 15, fontWeight: '600' },
+  card: {
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: functional.border,

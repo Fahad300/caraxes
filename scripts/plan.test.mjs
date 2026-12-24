@@ -29,8 +29,8 @@ test('the day is in time order and the gym is there on training days only', () =
 test('moving one day leaves the others alone and re-sorts that day', () => {
   const moved = plan({ changes: [change({ minute: 22 * 60 })] });
   const today = planFor(moved, WED, 3);
-  assert.equal(today.at(-2).item.id, 'plan-gym');
-  assert.ok(today.at(-2).moved);
+  assert.equal(today.at(-3).item.id, 'plan-gym');
+  assert.ok(today.at(-3).moved);
   assert.equal(planFor(moved, '2026-12-25', 5).find((e) => e.item.id === 'plan-gym').minute, 18 * 60 + 30);
 });
 
@@ -68,9 +68,9 @@ test('pushing back stops before midnight', () => assert.equal(pushBack(23 * 60 +
 
 test('skipping takes an activity off the ring, so the day can still close', () => {
   const day = (changes) => dayProgress(planFor(plan({ changes }), WED, 3));
-  assert.deepEqual(day([]), { done: 0, total: 8 });
-  assert.deepEqual(day([change({ status: 'done' }), change({ item_id: 'plan-lunch', status: 'skipped' })]), { done: 1, total: 7 });
-  assert.deepEqual(day(DEFAULT_PLAN.map((i, n) => change({ item_id: i.id, status: n ? 'done' : 'skipped' }))), { done: 7, total: 7 });
+  assert.deepEqual(day([]), { done: 0, total: 9 });
+  assert.deepEqual(day([change({ status: 'done' }), change({ item_id: 'plan-lunch', status: 'skipped' })]), { done: 1, total: 8 });
+  assert.deepEqual(day(DEFAULT_PLAN.map((i, n) => change({ item_id: i.id, status: n ? 'done' : 'skipped' }))), { done: 8, total: 8 });
 });
 
 test('the day ends half an hour before bed, or when you say', () => {

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from './auth';
-import { cleanLog } from './meals';
+import { cleanLog, type MealSlot } from './meals';
 import { supabase } from './supabase';
 import { localDateKey } from './week';
 
@@ -86,11 +86,12 @@ export function useSupplements() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('supplements')
-        .select('id, name, dose, timing, protein_g, sort_order')
+        .select('id, name, dose, timing, protein_g, sort_order, remind_after')
         .eq('is_active', true)
         .order('sort_order', { ascending: true });
       if (error) throw error;
-      return data;
+      // Rows written by older versions of the app lack the reminder.
+      return data.map((s) => ({ ...s, remind_after: s.remind_after ?? null }));
     },
   });
 }
@@ -106,6 +107,33 @@ export function useSupplementLogs(dateKey: string) {
       if (error) throw error;
       return new Set(data.map((r) => r.supplement_id));
     },
+  });
+}
+
+// What was taken on each day since `dateKey`.
+export function useSupplementLogsSince(dateKey: string) {
+  return useQuery({
+    queryKey: ['supplementLogs', 'since', dateKey],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('supplement_logs')
+        .select('supplement_id, taken_on')
+        .gte('taken_on', dateKey);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+// The meal a supplement is taken after, or null for no reminder of its own.
+export function useRemindAfter() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, meal }: { id: string; meal: MealSlot | null }) => {
+      const { error } = await supabase.from('supplements').update({ remind_after: meal }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['supplements'] }),
   });
 }
 

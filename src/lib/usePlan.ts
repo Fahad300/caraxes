@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useFoodLogs } from './data';
+import { useFoodLogs, useSupplementLogsSince, useSupplements } from './data';
+import { daysAgo } from './stats';
 import { nextEntry, planFor, type Plan, type PlanChange, type PlanItem } from './plan';
 import { useActiveRoutine } from './routine';
 import { supabase } from './supabase';
 import { minuteOfDay } from './time';
+import { useBedtime } from './useBedtime';
 import { useToday } from './useToday';
 import { localDateKey, todayWeekday } from './week';
 
@@ -34,6 +36,9 @@ export function usePlan(): Plan | undefined {
   const finished = today.done;
   const day = localDateKey(new Date());
   const logs = useFoodLogs(day).data;
+  const bedtime = useBedtime(daysAgo(day, 1)).data;
+  const supplements = useSupplements().data;
+  const taken = useSupplementLogsSince(daysAgo(day, 1)).data;
 
   const { data } = useQuery({
     queryKey: ['plan'],
@@ -49,13 +54,14 @@ export function usePlan(): Plan | undefined {
   });
 
   return useMemo(() => {
-    if (!data) return undefined;
+    if (!data || !bedtime || !supplements || !taken) return undefined;
     const workouts: Plan['workouts'] = {};
     for (const d of routine?.days ?? []) {
       if (d.weekday !== null && d.exercises.length > 0) workouts[d.weekday] = d.focus ?? d.name;
     }
     const eaten = logs && { day, logs };
-    if (!finished) return { ...data, workouts, eaten };
+    const rest = { workouts, eaten, bedtime: bedtime.items, ticks: { logs: bedtime.logs, supplements, taken } };
+    if (!finished) return { ...data, ...rest };
 
     // Finishing the workout ticks off the gym by itself.
     const changes = data.changes.filter((c) => c.day !== day || !isWorkout(data.items, c.item_id));
@@ -63,8 +69,8 @@ export function usePlan(): Plan | undefined {
       const own = data.changes.find((c) => c.day === day && c.item_id === item.id);
       changes.push({ item_id: item.id, day, minute: own?.minute ?? null, status: 'done' });
     }
-    return { items: data.items, changes, workouts, eaten };
-  }, [data, routine, finished, day, logs]);
+    return { items: data.items, changes, ...rest };
+  }, [data, routine, finished, day, logs, bedtime, supplements, taken]);
 }
 
 const isWorkout = (items: PlanItem[], id: string) => items.some((i) => i.id === id && i.kind === 'workout');

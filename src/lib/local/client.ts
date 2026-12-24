@@ -6,6 +6,7 @@
 // unique constraints, cascading deletes, the embedded selects, and the three
 // SQL functions (seed_default_data, complete_onboarding, delete_my_account).
 
+import { linkSupplements, type BedtimeItem } from '../bedtime';
 import { CATALOG_EXERCISES } from './catalog';
 import { LOCAL_USER_ID, persist, resetStore, tables, uuid, type Row } from './store';
 
@@ -38,10 +39,12 @@ const DEFAULTS: Record<string, () => Row> = {
   water_logs: () => ({ logged_at: now() }),
   weight_entries: () => ({}),
   sleep_logs: () => ({ created_at: now() }),
-  supplements: () => ({ dose: null, timing: null, protein_g: 0, sort_order: 0, is_active: true }),
+  supplements: () => ({ dose: null, timing: null, protein_g: 0, sort_order: 0, is_active: true, remind_after: null }),
   supplement_logs: () => ({ logged_at: now() }),
   plan_items: () => ({ weekdays: null, remind: true }),
   plan_changes: () => ({ minute: null, status: null }),
+  bedtime_items: () => ({ opens: null, supplement_id: null, weekdays: null, sort_order: 0 }),
+  bedtime_logs: () => ({ logged_at: now() }),
   trainer_notes: () => ({ created_at: now() }),
   trainer_messages: () => ({ suggestions: [], created_at: now() }),
   day_basis: () => ({}),
@@ -54,6 +57,7 @@ const UNIQUE: Record<string, string[][]> = {
   sleep_logs: [['user_id', 'logged_on']],
   supplement_logs: [['supplement_id', 'taken_on']],
   plan_changes: [['item_id', 'day']],
+  bedtime_logs: [['item_id', 'day']],
   trainer_notes: [['key']],
   day_basis: [['day']],
   lift_targets: [['exercise_id']],
@@ -96,6 +100,7 @@ function cascadeDelete(table: string, removed: Row[]) {
     for (const s of tables.workout_sessions) if (ids.has(s.routine_day_id)) s.routine_day_id = null;
   }
   if (table === 'plan_items') drop('plan_changes', 'item_id');
+  if (table === 'bedtime_items') drop('bedtime_logs', 'item_id');
   if (table === 'supplements') drop('supplement_logs', 'supplement_id');
   if (table === 'workout_sessions') drop('set_logs', 'session_id');
   if (table === 'meal_templates') drop('meal_template_items', 'template_id');
@@ -392,6 +397,8 @@ function seedDefaultData(payload: any): Result {
       withDefaults('supplements', { name: s.name, dose: s.dose ?? null, timing: s.timing ?? null, protein_g: s.protein_g ?? 0, sort_order: i + 1 })
     );
   });
+
+  linkSupplements(tables.bedtime_items as BedtimeItem[], tables.supplements as Parameters<typeof linkSupplements>[1]);
 
   profile.seeded_at = now();
   return ok;

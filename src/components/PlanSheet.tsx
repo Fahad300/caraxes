@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { success } from '../lib/haptics';
 import { PLAN_KINDS, pushBack, type PlanEntry, type PlanItem, type PlanKind } from '../lib/plan';
 import { planHref } from '../lib/reminders';
-import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../lib/routine';
 import { accent, dangerText, functional, radius, spacing } from '../lib/theme';
 import { formatTime } from '../lib/time';
 import { useChangePlanDay, useDeletePlanItem, useSavePlanItem } from '../lib/usePlan';
@@ -17,6 +16,7 @@ import { Display } from './Display';
 import { PrimaryButton } from './onboarding/PrimaryButton';
 import { TextField } from './TextField';
 import { TimePicker } from './TimePicker';
+import { WeekdayPicker } from './WeekdayPicker';
 
 const KIND_LABEL: Record<PlanKind, string> = {
   meal: 'Meal',
@@ -24,6 +24,7 @@ const KIND_LABEL: Record<PlanKind, string> = {
   water: 'Water',
   supplements: 'Supplements',
   weight: 'Weigh-in',
+  bedtime: 'Before bed',
   sleep: 'Sleep',
   other: 'Something else',
 };
@@ -34,6 +35,7 @@ const OPEN_LABEL: Record<PlanKind, string> = {
   water: 'Log water',
   supplements: 'Tick off supplements',
   weight: 'Log your weight',
+  bedtime: 'Open the bedtime list',
   sleep: 'Log your sleep',
   other: '',
 };
@@ -43,8 +45,6 @@ const LATER = [
   { by: 30, label: '+30 min' },
   { by: 60, label: '+1 hour' },
 ];
-
-const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 
 interface Props {
   entry: PlanEntry | null; // null adds a new activity
@@ -148,8 +148,9 @@ function Move({ entry, day, onEdit, onClose }: { entry: PlanEntry; day: string; 
             }}
           />
         ) : null}
-        {/* A meal with food in it is done; taking the food out opens it again. */}
-        {entry.food ? null : (
+        {/* A meal with food in it, or a list with everything ticked, is done;
+            taking that back opens it again. */}
+        {entry.food || (entry.checklist && entry.checklist.done === entry.checklist.total) ? null : (
           <>
             <LinkRow
               label={status === 'done' ? 'Mark as not done' : item.kind === 'meal' ? 'Mark as done without food' : 'Mark as done'}
@@ -193,14 +194,8 @@ function Edit({ item, onClose }: { item: PlanItem | null; onClose: () => void })
   const save = useSavePlanItem();
   const remove = useDeletePlanItem();
 
-  const days = weekdays ?? EVERY_DAY;
-  function toggleDay(weekday: number) {
-    const next = days.includes(weekday) ? days.filter((d) => d !== weekday) : [...days, weekday].sort();
-    setWeekdays(next.length === EVERY_DAY.length ? null : next);
-  }
-
   function submit() {
-    if (days.length === 0) return setError('Pick at least one day.');
+    if (weekdays?.length === 0) return setError('Pick at least one day.');
     setError(null);
     save.mutate(
       { id: item?.id, title: title.trim() || KIND_LABEL[kind], kind, minute, weekdays, remind },
@@ -234,23 +229,7 @@ function Edit({ item, onClose }: { item: PlanItem | null; onClose: () => void })
         <Text style={styles.label}>
           {weekdays === null ? (kind === 'workout' ? 'On your training days' : 'Every day') : 'Only on these days'}
         </Text>
-        <View style={styles.weekdays}>
-          {WEEKDAY_SHORT.map((label, i) => {
-            const on = days.includes(i + 1);
-            return (
-              <Pressable
-                key={label}
-                accessibilityRole="checkbox"
-                accessibilityLabel={WEEKDAY_LONG[i]}
-                accessibilityState={{ checked: on }}
-                onPress={() => toggleDay(i + 1)}
-                style={[styles.weekday, on && styles.weekdayOn]}
-              >
-                <Text style={[styles.weekdayText, on && styles.weekdayTextOn]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <WeekdayPicker value={weekdays} onChange={setWeekdays} />
       </View>
 
       <View style={styles.remind}>
@@ -324,20 +303,6 @@ const styles = StyleSheet.create({
   field: { gap: spacing.sm },
   label: { color: functional.textDim, fontSize: 13, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  weekdays: { flexDirection: 'row', gap: 4 },
-  weekday: {
-    flex: 1,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.md,
-    backgroundColor: functional.raised,
-    borderWidth: 1,
-    borderColor: functional.border,
-  },
-  weekdayOn: { backgroundColor: accent.ember, borderColor: accent.ember },
-  weekdayText: { color: functional.textDim, fontSize: 13, fontWeight: '600' },
-  weekdayTextOn: { color: accent.onEmber, fontWeight: '800' },
   remind: { flexDirection: 'row', alignItems: 'center', minHeight: 52 },
   error: { color: dangerText, fontSize: 15 },
   remove: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },

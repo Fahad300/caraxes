@@ -4,8 +4,10 @@
 
 import * as SQLite from 'expo-sqlite';
 
+import { DEFAULT_BEDTIME, linkSupplements, type BedtimeItem } from '../bedtime';
 import { DEFAULT_PLAN } from '../plan';
 import { shortFocus } from '../program';
+import { DAY_MINUTES } from '../time';
 
 export type Row = Record<string, any>;
 
@@ -32,6 +34,8 @@ const TABLE_NAMES = [
   'supplement_logs',
   'plan_items',
   'plan_changes',
+  'bedtime_items',
+  'bedtime_logs',
   'trainer_notes',
   'trainer_messages',
   'day_basis',
@@ -41,8 +45,9 @@ const TABLE_NAMES = [
 export const tables: Record<string, Row[]> = {};
 
 // What a table holds before anything was ever saved to it: empty, except your
-// day, which starts from a plan you can edit.
-const freshRows = (name: string): Row[] => (name === 'plan_items' ? DEFAULT_PLAN.map((item) => ({ ...item })) : []);
+// day and your bedtime list, which start from ones you can edit.
+const STARTERS: Record<string, readonly object[]> = { plan_items: DEFAULT_PLAN, bedtime_items: DEFAULT_BEDTIME };
+const freshRows = (name: string): Row[] => (STARTERS[name] ?? []).map((item) => ({ ...item }));
 
 function freshProfile(): Row {
   return {
@@ -128,6 +133,20 @@ function shortenDayNames() {
   if (changed) persist();
 }
 
+// Data saved before the bedtime list existed gets it once: its place in your
+// day, half an hour before bed, and its ties to your supplements. Nothing that
+// was saved is removed or replaced.
+function addBedtime() {
+  if (!tables.plan_items.some((i) => i.kind === 'bedtime')) {
+    const bed = tables.plan_items.find((i) => i.kind === 'sleep');
+    const starter = DEFAULT_PLAN.filter((i) => i.kind === 'bedtime');
+    tables.plan_items.push(...starter.map((i) => ({ ...i, minute: bed ? (bed.minute + DAY_MINUTES - 30) % DAY_MINUTES : i.minute })));
+  }
+  linkSupplements(tables.bedtime_items as BedtimeItem[], tables.supplements as SupplementRow[]);
+  persist();
+}
+type SupplementRow = Parameters<typeof linkSupplements>[1][number];
+
 let hydrated = false;
 let hydrating: Promise<void> | null = null;
 
@@ -142,6 +161,7 @@ export function hydrateStore(): Promise<void> {
         for (const name of TABLE_NAMES) tables[name] = parsed[name] ?? freshRows(name);
         if (!tables.profiles.length) tables.profiles = [freshProfile()];
         shortenDayNames();
+        if (!parsed.bedtime_items) addBedtime();
       } else {
         blankTables();
       }
