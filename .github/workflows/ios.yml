@@ -3,7 +3,7 @@ name: Build iPhone app
 # Builds an unsigned .ipa. Sideloadly signs it with a free Apple ID on Windows.
 on:
   push:
-    branches: [claude/project-thread-qrq51m, claude/project-thread-iasn0c]
+    branches: [claude/project-thread-qrq51m]
   workflow_dispatch:
 
 permissions:
