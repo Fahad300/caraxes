@@ -1,8 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { success, tap } from '../lib/haptics';
+import { foodCount, slotOfItem } from '../lib/meals';
 import { untilText, type PlanEntry, type PlanKind } from '../lib/plan';
+import { mealHref } from '../lib/reminders';
 import { accent, functional, radius } from '../lib/theme';
 import { formatTime } from '../lib/time';
 import { useChangePlanDay } from '../lib/usePlan';
@@ -26,19 +29,27 @@ interface Props {
 }
 
 // One activity today. The row opens it, to move or change; the circle ticks it.
+// A meal's circle opens the meal instead: logging the food is what ticks it.
 export function PlanRow({ entry, day, nowMinute, isNext, onPress }: Props) {
   const change = useChangePlanDay();
-  const { item, minute, status, note, moved } = entry;
+  const { item, minute, status, note, moved, food } = entry;
   const done = status === 'done';
   const over = status !== null;
+  const isMeal = item.kind === 'meal';
 
   const detail = [
     status === 'skipped' ? 'Skipped' : isNext ? untilText(minute, nowMinute) : null,
     moved && !over ? `${isNext ? 'usually' : 'Usually'} ${formatTime(item.minute)}` : null,
     note,
+    food ? `${foodCount(food.count)}, ${food.kcal} kcal, ${food.protein} g protein` : isMeal && done ? 'No food logged' : null,
   ].filter(Boolean);
 
   function toggle() {
+    if (isMeal && (food || !done)) {
+      tap();
+      router.push(mealHref(slotOfItem(item), item.id));
+      return;
+    }
     if (done) tap();
     else success();
     change.mutate(
@@ -70,15 +81,15 @@ export function PlanRow({ entry, day, nowMinute, isNext, onPress }: Props) {
         </View>
       </Pressable>
       <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: done }}
-        accessibilityLabel={`${item.title} done`}
+        accessibilityRole={isMeal ? 'button' : 'checkbox'}
+        accessibilityState={isMeal ? undefined : { checked: done }}
+        accessibilityLabel={!isMeal ? `${item.title} done` : food ? `See ${item.title}` : done ? `Mark ${item.title} as not done` : `Log ${item.title}`}
         disabled={change.isPending}
         onPress={toggle}
         style={styles.checkArea}
       >
         <View style={[styles.check, done && styles.checkOn]}>
-          {done ? <Ionicons name="checkmark" size={17} color={accent.onEmber} /> : null}
+          {done ? <Ionicons name="checkmark" size={17} color={accent.onEmber} /> : isMeal ? <Ionicons name="add" size={18} color={functional.textDim} /> : null}
         </View>
       </Pressable>
     </View>

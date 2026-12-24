@@ -72,6 +72,8 @@ export type Database = {
       };
       food_logs: {
         Row: {
+          carbs_g: number | null;
+          fat_g: number | null;
           food_id: string | null;
           id: string;
           kcal: number | null;
@@ -85,6 +87,8 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          carbs_g?: number | null;
+          fat_g?: number | null;
           food_id?: string | null;
           id?: string;
           kcal?: number | null;
@@ -98,6 +102,8 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          carbs_g?: number | null;
+          fat_g?: number | null;
           food_id?: string | null;
           id?: string;
           kcal?: number | null;
@@ -129,6 +135,9 @@ export type Database = {
       };
       foods: {
         Row: {
+          carbs_g_per_100g: number | null;
+          fat_g_per_100g: number | null;
+          food_group: string | null;
           created_at: string;
           external_id: string | null;
           id: string;
@@ -141,6 +150,9 @@ export type Database = {
           user_id: string | null;
         };
         Insert: {
+          carbs_g_per_100g?: number | null;
+          fat_g_per_100g?: number | null;
+          food_group?: string | null;
           created_at?: string;
           external_id?: string | null;
           id?: string;
@@ -153,6 +165,9 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          carbs_g_per_100g?: number | null;
+          fat_g_per_100g?: number | null;
+          food_group?: string | null;
           created_at?: string;
           external_id?: string | null;
           id?: string;
@@ -168,6 +183,8 @@ export type Database = {
       };
       meal_template_items: {
         Row: {
+          carbs_g: number | null;
+          fat_g: number | null;
           food_id: string | null;
           id: string;
           kcal: number | null;
@@ -179,6 +196,8 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          carbs_g?: number | null;
+          fat_g?: number | null;
           food_id?: string | null;
           id?: string;
           kcal?: number | null;
@@ -190,6 +209,8 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          carbs_g?: number | null;
+          fat_g?: number | null;
           food_id?: string | null;
           id?: string;
           kcal?: number | null;
@@ -219,18 +240,21 @@ export type Database = {
       };
       meal_templates: {
         Row: {
+          meal_slot: string | null;
           id: string;
           name: string;
           sort_order: number;
           user_id: string;
         };
         Insert: {
+          meal_slot?: string | null;
           id?: string;
           name: string;
           sort_order?: number;
           user_id?: string;
         };
         Update: {
+          meal_slot?: string | null;
           id?: string;
           name?: string;
           sort_order?: number;

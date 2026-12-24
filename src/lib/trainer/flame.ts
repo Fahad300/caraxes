@@ -13,7 +13,7 @@ export const TAB_PATHS = ['/', '/plan', '/progress', '/me'];
 
 // Its own screens, a workout in progress, setup, and screens whose main button
 // is fixed to the bottom edge.
-const AWAY_FROM = ['/trainer', '/workout-session', '/onboarding', '/welcome', '/profile', '/delete-account'];
+const AWAY_FROM = ['/trainer', '/workout-session', '/onboarding', '/welcome', '/profile', '/delete-account', '/meals/foods', '/meals/food'];
 
 export const flameBelongsOn = (path: string) => !AWAY_FROM.some((p) => path === p || path.startsWith(`${p}/`));
 

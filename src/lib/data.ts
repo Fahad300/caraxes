@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from './auth';
+import { cleanLog } from './meals';
 import { supabase } from './supabase';
 import { localDateKey } from './week';
 
@@ -18,28 +19,12 @@ export function useFoodLogs(dateKey: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('food_logs')
-        .select('id, label, protein_g, kcal, logged_at')
+        .select('id, label, logged_at, meal_slot, quantity_g, protein_g, carbs_g, fat_g, kcal, food_id')
         .eq('logged_on', dateKey)
         .order('logged_at', { ascending: true });
       if (error) throw error;
-      return data;
+      return data.map(cleanLog);
     },
-  });
-}
-
-export function useAddFoodLog() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { proteinG: number; kcal?: number | null; label: string }) => {
-      const { error } = await supabase.from('food_logs').insert({
-        logged_on: todayKey(),
-        label: input.label,
-        protein_g: input.proteinG,
-        kcal: input.kcal ?? null,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['foodLogs'] }),
   });
 }
 

@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { success } from '../lib/haptics';
+import { slotOfItem } from '../lib/meals';
 import { dayProgress, untilText, type PlanEntry } from '../lib/plan';
+import { mealHref } from '../lib/reminders';
 import { accent, functional, radius, ringColors, spacing, type RingColors } from '../lib/theme';
 import { formatTime } from '../lib/time';
 import { useChangePlanDay, useTodayPlan } from '../lib/usePlan';
@@ -108,9 +110,14 @@ export function DayRings({ proteinG, proteinTarget, waterMl, waterTarget }: Prop
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Mark ${next.item.title} as done`}
+            accessibilityLabel={next.item.kind === 'meal' ? `Log ${next.item.title}` : `Mark ${next.item.title} as done`}
             disabled={change.isPending}
             onPress={() => {
+              // Logging the food is what ticks a meal off.
+              if (next.item.kind === 'meal') {
+                router.push(mealHref(slotOfItem(next.item), next.item.id));
+                return;
+              }
               success();
               change.mutate(
                 { item_id: next.item.id, day, status: 'done' },
@@ -119,8 +126,8 @@ export function DayRings({ proteinG, proteinTarget, waterMl, waterTarget }: Prop
             }}
             style={({ pressed }) => [styles.done, pressed && styles.pressed]}
           >
-            <Ionicons name="checkmark" size={20} color={accent.emberBright} />
-            <Text style={styles.doneText}>Done</Text>
+            <Ionicons name={next.item.kind === 'meal' ? 'add' : 'checkmark'} size={20} color={accent.emberBright} />
+            <Text style={styles.doneText}>{next.item.kind === 'meal' ? 'Log' : 'Done'}</Text>
           </Pressable>
         </View>
       ) : total === 0 ? (

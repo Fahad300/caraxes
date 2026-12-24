@@ -55,6 +55,15 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
   set reopens it with its numbers kept.
 - The rest timer survives screen lock through a local notification.
 
+## Meals
+
+- Four meals: breakfast, lunch, snacks, dinner. The Meals page shows each with
+  its time from the routine; an empty one offers saved meals and earlier foods.
+- A meal in the routine shows a plus, not an empty tick: it opens the meal, and
+  logging food is what ticks it. A tick without food says "No food logged".
+- Foods are searched in one list, split into Carbs, Fat and Protein. Yours come
+  first. Sources and rules: `docs/FOODS.md`.
+
 ## Charts
 
 One series, one hue. The line's x axis is real time. The latest value is always

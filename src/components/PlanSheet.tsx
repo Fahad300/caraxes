@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { success } from '../lib/haptics';
 import { PLAN_KINDS, pushBack, type PlanEntry, type PlanItem, type PlanKind } from '../lib/plan';
-import { PLAN_HREF } from '../lib/reminders';
+import { planHref } from '../lib/reminders';
 import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../lib/routine';
 import { accent, dangerText, functional, radius, spacing } from '../lib/theme';
 import { formatTime } from '../lib/time';
@@ -29,7 +29,7 @@ const KIND_LABEL: Record<PlanKind, string> = {
 };
 
 const OPEN_LABEL: Record<PlanKind, string> = {
-  meal: 'Log a meal',
+  meal: 'Log the food',
   workout: 'See the workout',
   water: 'Log water',
   supplements: 'Tick off supplements',
@@ -90,7 +90,7 @@ function Move({ entry, day, onEdit, onClose }: { entry: PlanEntry; day: string; 
   const [minute, setMinute] = useState(entry.minute);
   const change = useChangePlanDay();
   const save = useSavePlanItem();
-  const href = PLAN_HREF[item.kind];
+  const href = planHref(item);
   const changed = minute !== entry.minute;
 
   const saved = { onSuccess: () => { success(); onClose(); }, onError: showError };
@@ -148,16 +148,21 @@ function Move({ entry, day, onEdit, onClose }: { entry: PlanEntry; day: string; 
             }}
           />
         ) : null}
-        <LinkRow
-          label={status === 'done' ? 'Mark as not done' : 'Mark as done'}
-          icon={status === 'done' ? 'ellipse-outline' : 'checkmark-circle-outline'}
-          onPress={() => change.mutate({ item_id: item.id, day, status: status === 'done' ? null : 'done' }, saved)}
-        />
-        <LinkRow
-          label={status === 'skipped' ? 'Bring it back today' : 'Skip it today'}
-          icon={status === 'skipped' ? 'arrow-undo-outline' : 'play-skip-forward-outline'}
-          onPress={() => change.mutate({ item_id: item.id, day, status: status === 'skipped' ? null : 'skipped' }, saved)}
-        />
+        {/* A meal with food in it is done; taking the food out opens it again. */}
+        {entry.food ? null : (
+          <>
+            <LinkRow
+              label={status === 'done' ? 'Mark as not done' : item.kind === 'meal' ? 'Mark as done without food' : 'Mark as done'}
+              icon={status === 'done' ? 'ellipse-outline' : 'checkmark-circle-outline'}
+              onPress={() => change.mutate({ item_id: item.id, day, status: status === 'done' ? null : 'done' }, saved)}
+            />
+            <LinkRow
+              label={status === 'skipped' ? 'Bring it back today' : 'Skip it today'}
+              icon={status === 'skipped' ? 'arrow-undo-outline' : 'play-skip-forward-outline'}
+              onPress={() => change.mutate({ item_id: item.id, day, status: status === 'skipped' ? null : 'skipped' }, saved)}
+            />
+          </>
+        )}
         <LinkRow label="Edit name, days and reminder" icon="create-outline" onPress={onEdit} />
       </View>
     </>

@@ -4,14 +4,14 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
+import { asSlot, slotOfItem, type MealSlot } from './meals';
 import { ensureNotificationPermission } from './notifications';
-import { REMINDER_PREFIX, upcomingReminders, type PlanKind, type Reminder } from './plan';
+import { REMINDER_PREFIX, upcomingReminders, type PlanItem, type PlanKind, type Reminder } from './plan';
 import { useReviewReminder } from './trainer/reviewTime';
 import { useNow, usePlan } from './usePlan';
 
 // Where each kind of activity is logged.
-export const PLAN_HREF: Record<PlanKind, Href | null> = {
-  meal: '/meals',
+const HREF: Record<Exclude<PlanKind, 'meal'>, Href | null> = {
   workout: '/workout',
   water: '/water',
   supplements: '/supplements',
@@ -19,6 +19,11 @@ export const PLAN_HREF: Record<PlanKind, Href | null> = {
   sleep: '/sleep',
   other: null,
 };
+
+export const mealHref = (slot: MealSlot, item?: string): Href => ({ pathname: '/meals/meal', params: item ? { slot, item } : { slot } });
+
+export const planHref = (item: PlanItem): Href | null =>
+  item.kind === 'meal' ? mealHref(slotOfItem(item), item.id) : HREF[item.kind];
 
 const SUPPORTED = Platform.OS !== 'web';
 
@@ -38,7 +43,7 @@ function sync(reminders: Reminder[]) {
       for (const r of wanted.values()) {
         await Notifications.scheduleNotificationAsync({
           identifier: r.id,
-          content: { title: r.title, body: r.body, data: { kind: r.kind, day: r.day }, sound: true },
+          content: { title: r.title, body: r.body, data: { kind: r.kind, day: r.day, slot: r.slot }, sound: true },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
         });
       }
@@ -106,7 +111,10 @@ function NativeReminders({ active }: { active: boolean }) {
     const kind = data?.kind as Reminder['kind'];
     Notifications.clearLastNotificationResponse();
     if (kind === 'review') router.push({ pathname: '/trainer', params: { day: String(data?.day ?? '') } });
-    else router.push(PLAN_HREF[kind] ?? '/day');
+    else if (kind === 'meal') {
+      const slot = asSlot(data?.slot);
+      router.push(slot ? mealHref(slot) : '/meals');
+    } else router.push(HREF[kind] ?? '/day');
   }, [active, response]);
 
   return null;

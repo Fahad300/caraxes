@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { useFoodLogs } from './data';
 import { nextEntry, planFor, type Plan, type PlanChange, type PlanItem } from './plan';
 import { useActiveRoutine } from './routine';
 import { supabase } from './supabase';
@@ -31,6 +32,8 @@ export function usePlan(): Plan | undefined {
   const routine = useActiveRoutine().data;
   const today = useToday();
   const finished = today.done;
+  const day = localDateKey(new Date());
+  const logs = useFoodLogs(day).data;
 
   const { data } = useQuery({
     queryKey: ['plan'],
@@ -51,17 +54,17 @@ export function usePlan(): Plan | undefined {
     for (const d of routine?.days ?? []) {
       if (d.weekday !== null && d.exercises.length > 0) workouts[d.weekday] = d.focus ?? d.name;
     }
-    if (!finished) return { ...data, workouts };
+    const eaten = logs && { day, logs };
+    if (!finished) return { ...data, workouts, eaten };
 
     // Finishing the workout ticks off the gym by itself.
-    const day = localDateKey(new Date());
     const changes = data.changes.filter((c) => c.day !== day || !isWorkout(data.items, c.item_id));
     for (const item of data.items.filter((i) => i.kind === 'workout')) {
       const own = data.changes.find((c) => c.day === day && c.item_id === item.id);
       changes.push({ item_id: item.id, day, minute: own?.minute ?? null, status: 'done' });
     }
-    return { items: data.items, changes, workouts };
-  }, [data, routine, finished]);
+    return { items: data.items, changes, workouts, eaten };
+  }, [data, routine, finished, day, logs]);
 }
 
 const isWorkout = (items: PlanItem[], id: string) => items.some((i) => i.id === id && i.kind === 'workout');

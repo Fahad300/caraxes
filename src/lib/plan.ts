@@ -1,5 +1,6 @@
 // Your day as a list of timed activities, and the reminders that follow from
 // it. Pure functions, tested in scripts/plan.test.mjs.
+import { foodByItem, slotOfItem, totalsOf, type FoodLog, type MealSlot, type Totals } from './meals';
 import { DAY_MINUTES, formatTime } from './time';
 
 export const PLAN_KINDS = ['meal', 'workout', 'water', 'supplements', 'weight', 'sleep', 'other'] as const;
@@ -28,6 +29,7 @@ export interface PlanEntry {
   moved: boolean; // at another time than usual, just for this day
   status: PlanChange['status'];
   note: string | null;
+  food: Totals | null; // what was logged for this meal
 }
 
 // Where everyone starts. Fixed ids, so the list is the same until it is edited.
@@ -55,15 +57,17 @@ export interface Plan {
   items: PlanItem[];
   changes: PlanChange[];
   workouts: Record<number, string>; // weekday -> what you train
+  eaten?: { day: string; logs: FoodLog[] }; // today's food
 }
 
-// Everything on one day, in time order.
+// Everything on one day, in time order. A meal is done once food is logged for
+// it, so the routine and the Meals page always say the same.
 export function planFor(plan: Plan, day: string, weekday: number): PlanEntry[] {
-  return plan.items
+  const entries = plan.items
     .filter((item) =>
       item.weekdays ? item.weekdays.includes(weekday) : item.kind !== 'workout' || weekday in plan.workouts
     )
-    .map((item) => {
+    .map((item): PlanEntry => {
       const change = plan.changes.find((c) => c.item_id === item.id && c.day === day);
       const minute = change?.minute ?? item.minute;
       return {
@@ -72,9 +76,20 @@ export function planFor(plan: Plan, day: string, weekday: number): PlanEntry[] {
         moved: minute !== item.minute,
         status: change?.status ?? null,
         note: item.kind === 'workout' ? (plan.workouts[weekday] ?? null) : null,
+        food: null,
       };
     })
     .sort((a, b) => a.minute - b.minute);
+  if (plan.eaten?.day !== day) return entries;
+
+  const meals = entries
+    .filter((e) => e.item.kind === 'meal')
+    .map((e) => ({ id: e.item.id, slot: slotOfItem(e.item), minute: e.minute }));
+  const eaten = foodByItem(meals, plan.eaten.logs);
+  return entries.map((e) => {
+    const logs = eaten.get(e.item.id);
+    return logs ? { ...e, status: 'done', food: totalsOf(logs) } : e;
+  });
 }
 
 // An activity stays "now" for a while after its time before the next takes over.
@@ -108,6 +123,7 @@ export interface Reminder {
   title: string;
   body: string;
   kind: PlanKind | 'review';
+  slot?: MealSlot; // the meal to open
   day: string; // the day it is about, which a late review can outlast
 }
 
@@ -171,6 +187,7 @@ export function upcomingReminders(
         title: `${item.title}, ${formatTime(minute)}`,
         body: note ? `Today is ${note}.` : BODY[item.kind],
         kind: item.kind,
+        slot: item.kind === 'meal' ? slotOfItem(item) : undefined,
         day,
       });
     }

@@ -1,114 +1,65 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/Button';
-import { TextField } from '../../components/TextField';
-import { foodNutrients, useCreateFood, useFoods, useLogFood, type Food } from '../../lib/foods';
+import { AmountPicker } from '../../components/meals/AmountPicker';
+import { Macros } from '../../components/meals/Macros';
+import { PrimaryButton } from '../../components/onboarding/PrimaryButton';
+import { Segments } from '../../components/Segments';
+import { todayKey, useFoodLogs } from '../../lib/data';
+import { logOf, useFoods, useLogFoods } from '../../lib/foods';
+import { FOOD_GROUPS, GROUP_LABEL, nutrients, searchFoods, type Food, type FoodGroup } from '../../lib/foodSearch';
+import { success } from '../../lib/haptics';
+import { asSlot, foodCount, SLOT_LABEL, slotAt, slotOfLog, totalsOf } from '../../lib/meals';
 import { accent, dangerText, functional, radius, spacing } from '../../lib/theme';
-import { FLAME_ROOM } from '../../lib/trainer/flame';
+import { minuteOfDay } from '../../lib/time';
 
-function useDebounced<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
+const GROUPS = [{ value: 'all', label: 'All' }, ...FOOD_GROUPS.map((g) => ({ value: g, label: GROUP_LABEL[g] }))] as const;
+
+const startGrams = (food: Food) => food.serving_g ?? 100;
+
+function detailOf(food: Food): string {
+  const grams = startGrams(food);
+  const n = nutrients(food, grams);
+  const serving = food.serving_g ? (food.serving_label ?? '1 serving') : '100 g';
+  return [serving, n.kcal === null ? null : `${n.kcal} kcal`, `${n.protein} g protein`].filter(Boolean).join(', ');
 }
 
-const parsePositive = (raw: string): number | null => {
-  const n = parseFloat(raw.replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? n : null;
-};
-
-const parseNonNegative = (raw: string): number | null => {
-  const n = parseFloat(raw.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : null;
-};
-
+// Find a food by name or by group, set how much, and it goes into the meal. The
+// screen stays open, because a meal is rarely one food.
 export default function FoodsScreen() {
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ slot?: string; picked?: string }>();
+  const slot = asSlot(params.slot) ?? slotAt(minuteOfDay(new Date()));
+  const meal = SLOT_LABEL[slot].toLowerCase();
+
+  const { foods, isPending, error } = useFoods();
+  const logs = (useFoodLogs(todayKey()).data ?? []).filter((l) => slotOfLog(l) === slot);
+  const totals = totalsOf(logs);
+
   const [query, setQuery] = useState('');
-  const foods = useFoods(useDebounced(query, 250));
-  const logFood = useLogFood();
-  const createFood = useCreateFood();
+  const [group, setGroup] = useState<FoodGroup | 'all'>('all');
+  const [openId, setOpenId] = useState<string | null>(null);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [gramsInput, setGramsInput] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
-
-  const [name, setName] = useState('');
-  const [protein, setProtein] = useState('');
-  const [kcal, setKcal] = useState('');
-  const [servingG, setServingG] = useState('');
-  const [servingLabel, setServingLabel] = useState('');
-
-  function select(food: Food) {
-    if (selectedId === food.id) {
-      setSelectedId(null);
-      return;
-    }
-    setSelectedId(food.id);
-    setGramsInput(String(food.serving_g ?? 100));
+  // A food you just made comes back here opened, ready to log.
+  const [seen, setSeen] = useState<string | undefined>(undefined);
+  if (params.picked !== seen) {
+    setSeen(params.picked);
+    setOpenId(params.picked ?? null);
+    setQuery('');
+    setGroup('all');
   }
 
-  function log(food: Food) {
-    const grams = parsePositive(gramsInput);
-    if (grams === null) {
-      Alert.alert('Enter an amount', 'Quantity in grams must be greater than zero.');
-      return;
-    }
-    logFood.mutate(
-      { food, grams },
-      {
-        onSuccess: () => router.back(),
-        onError: (e) => Alert.alert("Couldn't log food", e.message),
-      }
-    );
-  }
+  const list = useMemo(() => {
+    const found = searchFoods(foods, query, group);
+    const picked = found.findIndex((f) => f.id === seen);
+    return picked > 0 ? [found[picked], ...found.slice(0, picked), ...found.slice(picked + 1)] : found;
+  }, [foods, query, group, seen]);
 
-  function saveFood() {
-    const proteinPer100g = parseNonNegative(protein);
-    if (!name.trim() || proteinPer100g === null) {
-      Alert.alert('Missing details', 'A name and protein per 100 g are required.');
-      return;
-    }
-    createFood.mutate(
-      {
-        name,
-        proteinPer100g,
-        kcalPer100g: parseNonNegative(kcal),
-        servingG: parsePositive(servingG),
-        servingLabel: servingLabel.trim() || null,
-      },
-      {
-        onSuccess: (food) => {
-          setShowCreate(false);
-          setName('');
-          setProtein('');
-          setKcal('');
-          setServingG('');
-          setServingLabel('');
-          setQuery('');
-          select(food);
-        },
-        onError: (e) => Alert.alert("Couldn't create food", e.message),
-      }
-    );
-  }
-
-  const list = foods.data ?? [];
+  const newFood = () => router.push({ pathname: '/meals/food', params: { slot, name: query.trim() } });
 
   return (
     <KeyboardAvoidingView
@@ -116,169 +67,212 @@ export default function FoodsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
-      <View style={styles.searchWrap}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search your foods"
-          placeholderTextColor={functional.textFaint}
-          accessibilityLabel="Search foods"
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={styles.search}
-        />
-        <Button
-          label={showCreate ? 'Cancel' : 'New food'}
-          variant="secondary"
-          onPress={() => setShowCreate((v) => !v)}
-        />
+      <Stack.Screen options={{ title: `Add to ${meal}` }} />
+      <View style={styles.top}>
+        <View style={styles.search}>
+          <Ionicons name="search" size={20} color={functional.textDim} />
+          <TextInput
+            value={query}
+            onChangeText={(t) => {
+              setQuery(t);
+              setOpenId(null);
+            }}
+            placeholder="Search foods"
+            placeholderTextColor={functional.textFaint}
+            selectionColor={accent.ember}
+            accessibilityLabel="Search foods"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            style={styles.input}
+          />
+          {query ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} style={styles.clear}>
+              <Ionicons name="close-circle" size={20} color={functional.textFaint} />
+            </Pressable>
+          ) : null}
+        </View>
+        <Segments options={GROUPS} value={group} onChange={setGroup} />
       </View>
 
-      {showCreate && (
-        <View style={styles.createForm}>
-          <TextField label="Name" value={name} onChangeText={setName} placeholder="e.g. Chicken breast, cooked" />
-          <TextField
-            label="Protein per 100 g"
-            value={protein}
-            onChangeText={setProtein}
-            keyboardType="decimal-pad"
-            placeholder="e.g. 31"
-          />
-          <TextField
-            label="Calories per 100 g (optional)"
-            value={kcal}
-            onChangeText={setKcal}
-            keyboardType="decimal-pad"
-            placeholder="e.g. 165"
-          />
-          <View style={styles.row}>
-            <View style={styles.half}>
-              <TextField
-                label="Serving (g)"
-                value={servingG}
-                onChangeText={setServingG}
-                keyboardType="decimal-pad"
-                placeholder="optional"
-              />
-            </View>
-            <View style={styles.half}>
-              <TextField
-                label="Serving name"
-                value={servingLabel}
-                onChangeText={setServingLabel}
-                placeholder="e.g. 1 scoop"
-              />
-            </View>
-          </View>
-          <Button label="Save food" icon="save" onPress={saveFood} loading={createFood.isPending} />
-        </View>
-      )}
-
       <FlatList
+        style={styles.flex}
         data={list}
         keyExtractor={(f) => f.id}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <Pressable accessibilityRole="button" onPress={newFood} style={({ pressed }) => [styles.create, pressed && styles.pressed]}>
+            <Ionicons name="add-circle-outline" size={22} color={accent.emberBright} />
+            <Text style={styles.createText} numberOfLines={1}>
+              {query.trim() ? `Create "${query.trim()}"` : 'Create a new food'}
+            </Text>
+          </Pressable>
+        }
         ListEmptyComponent={
-          foods.isPending ? (
-            <ActivityIndicator color={functional.text} style={styles.spinner} />
-          ) : foods.isError ? (
-            <Text style={styles.error}>{foods.error.message}</Text>
+          isPending ? (
+            <ActivityIndicator color={functional.text} style={styles.message} />
           ) : (
-            <Text style={styles.hint}>
-              {query.trim().length >= 2
-                ? 'No matches. Tap "New food" to add it.'
-                : 'No foods yet. Tap "New food" to add your first one.'}
+            <Text style={[styles.message, error && styles.error]}>
+              {error?.message ?? `No food matches${group === 'all' ? '' : ` in ${GROUP_LABEL[group].toLowerCase()}`}. Create it above and it stays in your list.`}
             </Text>
           )
         }
-        renderItem={({ item }) => {
-          const selected = selectedId === item.id;
-          const grams = parsePositive(gramsInput);
-          const preview = grams === null ? null : foodNutrients(item, grams);
-          return (
-            <View style={[styles.card, selected && styles.cardSelected]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: selected }}
-                onPress={() => select(item)}
-                style={styles.cardHeader}
-              >
-                <View style={styles.cardText}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.meta}>
-                    {item.protein_g_per_100g} g protein per 100 g
-                    {item.kcal_per_100g !== null ? `, ${item.kcal_per_100g} kcal` : ''}
-                  </Text>
-                </View>
-              </Pressable>
-
-              {selected && (
-                <View style={styles.logRow}>
-                  <TextInput
-                    value={gramsInput}
-                    onChangeText={setGramsInput}
-                    keyboardType="decimal-pad"
-                    accessibilityLabel="Amount in grams"
-                    style={styles.gramsInput}
-                  />
-                  <Text style={styles.unit}>g</Text>
-                  <Text style={styles.preview}>
-                    {preview ? `${preview.proteinG} g protein` : 'Enter an amount'}
-                  </Text>
-                  <View style={styles.logButton}>
-                    <Button label="Log" onPress={() => log(item)} loading={logFood.isPending} />
-                  </View>
-                </View>
-              )}
-            </View>
-          );
-        }}
+        renderItem={({ item }) => (
+          <FoodRow
+            food={item}
+            open={openId === item.id}
+            onToggle={() => setOpenId(openId === item.id ? null : item.id)}
+            onEdit={() => router.push({ pathname: '/meals/food', params: { slot, id: item.id } })}
+          >
+            <LogFood food={item} slot={slot} onLogged={() => setOpenId(null)} />
+          </FoodRow>
+        )}
       />
+
+      {logs.length > 0 ? (
+        <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+          <View style={styles.flex}>
+            <Text style={styles.barTitle}>{SLOT_LABEL[slot]}</Text>
+            <Text style={styles.barDetail} accessibilityLiveRegion="polite">
+              {foodCount(totals.count)}, {totals.kcal.toLocaleString()} kcal
+            </Text>
+          </View>
+          <View style={styles.barButton}>
+            <PrimaryButton label="Done" onPress={() => router.back()} />
+          </View>
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
 
+interface RowProps {
+  food: Food;
+  open: boolean;
+  onToggle: () => void;
+  onEdit: () => void;
+  children: React.ReactNode;
+}
+
+function FoodRow({ food, open, onToggle, onEdit, children }: RowProps) {
+  const tags = [food.own ? 'Yours' : null, food.group ? GROUP_LABEL[food.group] : 'no group'].filter(Boolean).join(', ');
+  return (
+    <View style={[styles.card, open && styles.cardOpen]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${food.name}, ${detailOf(food)}, ${tags}`}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={styles.cardHeader}
+      >
+        <View style={styles.flex}>
+          <Text style={styles.name}>{food.name}</Text>
+          <Text style={styles.meta}>{detailOf(food)}</Text>
+        </View>
+        <Text style={styles.tag}>{tags}</Text>
+        <Ionicons name={open ? 'chevron-up' : 'add'} size={20} color={accent.emberBright} />
+      </Pressable>
+      {open ? (
+        <View style={styles.cardBody}>
+          {children}
+          {food.estimate ? <Text style={styles.hint}>An average for a home-cooked dish. Yours may differ.</Text> : null}
+          {food.own ? (
+            <Pressable accessibilityRole="button" onPress={onEdit} style={styles.edit}>
+              <Text style={styles.editText}>Edit this food</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function LogFood({ food, slot, onLogged }: { food: Food; slot: ReturnType<typeof slotAt>; onLogged: () => void }) {
+  const [grams, setGrams] = useState<number | null>(startGrams(food));
+  const log = useLogFoods();
+  const n = grams === null ? { kcal: null, carbs: null, fat: null, protein: null } : nutrients(food, grams);
+  return (
+    <>
+      <AmountPicker
+        serving={food.serving_g ? { label: food.serving_label ?? '1 serving', grams: food.serving_g } : null}
+        initialGrams={startGrams(food)}
+        onChange={setGrams}
+      />
+      <Macros {...n} />
+      <Button
+        label={`Add to ${SLOT_LABEL[slot].toLowerCase()}`}
+        disabled={grams === null}
+        loading={log.isPending}
+        onPress={() => {
+          if (grams === null) return;
+          log.mutate(
+            { slot, foods: [logOf(food, grams)] },
+            {
+              onSuccess: () => {
+                success();
+                onLogged();
+              },
+              onError: (e) => Alert.alert("Couldn't log it", e.message),
+            }
+          );
+        }}
+      />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   container: { flex: 1, backgroundColor: functional.background },
-  searchWrap: { padding: spacing.md, gap: spacing.sm },
+  top: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.md },
   search: {
-    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 50,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: functional.border,
     backgroundColor: functional.elevated,
-    paddingHorizontal: spacing.lg,
-    color: functional.text,
-    fontSize: 16,
+    paddingLeft: spacing.md,
   },
-  createForm: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.md },
-  row: { flexDirection: 'row', gap: spacing.md },
-  half: { flex: 1 },
-  list: { padding: spacing.md, paddingBottom: FLAME_ROOM + spacing.xxl, gap: spacing.sm },
-  card: { backgroundColor: functional.elevated, borderRadius: radius.lg, borderWidth: 1, borderColor: functional.border, padding: spacing.md, gap: spacing.md },
-  cardSelected: { backgroundColor: accent.emberWash, borderColor: accent.emberLine },
-  cardHeader: { minHeight: 44, justifyContent: 'center' },
-  cardText: { gap: 2 },
-  name: { color: functional.text, fontSize: 16, fontWeight: '700' },
-  meta: { color: functional.textDim, fontSize: 14 },
-  logRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  gramsInput: {
-    width: 80,
-    minHeight: 48,
-    borderRadius: radius.md,
+  input: { flex: 1, minHeight: 48, color: functional.text, fontSize: 16 },
+  clear: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.sm },
+  create: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
+  createText: { flex: 1, color: accent.emberBright, fontSize: 16, fontWeight: '700' },
+  pressed: { opacity: 0.6 },
+  card: {
+    backgroundColor: functional.elevated,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: functional.border,
-    backgroundColor: functional.background,
-    color: functional.text,
-    paddingHorizontal: spacing.md,
-    fontSize: 16,
-    fontVariant: ['tabular-nums'],
+    paddingHorizontal: spacing.lg,
   },
-  unit: { color: functional.textDim },
-  preview: { flex: 1, color: functional.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  logButton: { width: 96 },
-  hint: { color: functional.textDim, textAlign: 'center', marginTop: spacing.xl },
-  error: { color: dangerText, textAlign: 'center', marginTop: spacing.xl },
-  spinner: { marginTop: spacing.xl },
+  cardOpen: { backgroundColor: accent.emberWash, borderColor: accent.emberLine },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 62, paddingVertical: spacing.sm },
+  cardBody: { gap: spacing.lg, paddingBottom: spacing.lg },
+  name: { color: functional.text, fontSize: 16, fontWeight: '700' },
+  meta: { color: functional.textDim, fontSize: 14, fontVariant: ['tabular-nums'] },
+  tag: { color: functional.textFaint, fontSize: 13, fontWeight: '600' },
+  hint: { color: functional.textDim, fontSize: 14 },
+  edit: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  editText: { color: accent.emberBright, fontSize: 15, fontWeight: '600' },
+  message: { color: functional.textDim, fontSize: 15, textAlign: 'center', marginTop: spacing.xl },
+  error: { color: dangerText },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: functional.border,
+    backgroundColor: functional.elevated,
+  },
+  barTitle: { color: functional.text, fontSize: 16, fontWeight: '800' },
+  barDetail: { color: functional.textDim, fontSize: 14, fontVariant: ['tabular-nums'] },
+  barButton: { width: 140 },
 });
