@@ -1,0 +1,4 @@
+{
+  "about": "The Google models The Flame asks, best first. The app reads this file from the main branch once a day.",
+  "models": ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+}
