@@ -14,6 +14,8 @@ import { useActiveRoutine } from '../lib/routine';
 import { personalRecords } from '../lib/stats';
 import { accent, functional, radius, spacing } from '../lib/theme';
 import { FLAME_ROOM_TABS } from '../lib/trainer/flame';
+import { weightText } from '../lib/units';
+import { useUnit } from '../lib/useUnit';
 
 const FILTERS = ['All', 'Push', 'Pull', 'Legs', 'Core', 'Stretch'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -61,6 +63,7 @@ type Row = { kind: 'title'; key: string; title: string } | { kind: 'item'; key: 
 // Every movement in the app: the ones you actually train first, then the rest
 // of the library.
 export function ExerciseLibrary() {
+  const unit = useUnit();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All');
   const routine = useActiveRoutine().data;
@@ -195,7 +198,7 @@ export function ExerciseLibrary() {
               </View>
               {record ? (
                 <View style={styles.best}>
-                  <Text style={styles.bestValue}>{record.weight > 0 ? `${record.weight} kg` : `${record.reps} reps`}</Text>
+                  <Text style={styles.bestValue}>{record.weight > 0 ? weightText(record.weight, unit) : `${record.reps} reps`}</Text>
                   <Text style={styles.bestLabel}>best</Text>
                 </View>
               ) : (

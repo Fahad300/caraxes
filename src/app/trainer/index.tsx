@@ -14,10 +14,12 @@ import { ScoreWeek } from '../../components/trainer/ScoreWeek';
 import { SuggestionCard } from '../../components/trainer/SuggestionCard';
 import { Thinking } from '../../components/trainer/Thinking';
 import { friendlyDate } from '../../lib/dates';
+import { useSetLean } from '../../lib/leanDays';
 import { scoreWord } from '../../lib/score';
 import { accent, functional, radius, spacing } from '../../lib/theme';
 import { formatTime } from '../../lib/time';
 import { hasLogs, recentScores, scoreFor, type TrainerData } from '../../lib/trainer/days';
+import { useConsent, useFlameAllowed } from '../../lib/trainer/access';
 import { useDayEnd } from '../../lib/trainer/reviewTime';
 import {
   isPast,
@@ -45,6 +47,7 @@ export default function TrainerScreen() {
   const finished = isPast(day) || over;
 
   const score = useMemo(() => (data ? scoreFor(data, day) : null), [data, day]);
+  const setLean = useSetLean();
   const week = useMemo(() => (data ? recentScores(data, today) : []), [data, today]);
 
   if (!data || !score) return <View style={styles.screen} />;
@@ -80,6 +83,17 @@ export default function TrainerScreen() {
 
         <SectionTitle>Where your score came from</SectionTitle>
         <ScoreBreakdown score={score} />
+        <Button
+          label={score.lean ? 'Count everything again' : 'Make this a busy day'}
+          variant="secondary"
+          loading={setLean.isPending}
+          onPress={() => setLean.mutate({ day, lean: !score.lean })}
+        />
+        <Text style={styles.stale}>
+          {score.lean
+            ? 'A busy day: only your workout, protein and weigh-in count.'
+            : 'On a busy day only your workout, protein and weigh-in count, so the rest doesn’t cost you points.'}
+        </Text>
       </ScrollView>
     </>
   );
@@ -95,13 +109,15 @@ interface ReviewPanelProps {
 
 function ReviewPanel({ day, data, fresh, finished, scoreNow }: ReviewPanelProps) {
   const connected = useTrainerConnected();
+  const { auto } = useConsent();
+  const allowed = useFlameAllowed();
   const review = useReview(day);
   const write = useWriteReview(day);
   const asked = useRef(false);
   const { mutate } = write;
 
   // Once the day is over the review writes itself; before that you ask for it.
-  const due = finished && fresh && !!connected.data && review.data === null && hasLogs(data, day);
+  const due = auto && finished && fresh && !!connected.data && review.data === null && hasLogs(data, day);
   useEffect(() => {
     if (!due || asked.current) return;
     asked.current = true;
@@ -109,6 +125,7 @@ function ReviewPanel({ day, data, fresh, finished, scoreNow }: ReviewPanelProps)
   }, [due, data, mutate]);
 
   if (connected.isPending || review.isPending) return null;
+  if (!allowed) return null;
   if (!connected.data) return <ConnectCard />;
 
   const saved = review.data;
@@ -127,7 +144,9 @@ function ReviewPanel({ day, data, fresh, finished, scoreNow }: ReviewPanelProps)
             ) : !saved ? (
               hasLogs(data, day) ? (
                 <>
-                  <Text style={styles.summary}>The Flame reviews the day once it’s over. You can also ask now.</Text>
+                  <Text style={styles.summary}>
+                    {auto && !finished ? 'The Flame reviews the day once it’s over. You can also ask now.' : 'The Flame can go through this day with you.'}
+                  </Text>
                   <Button label="Review my day now" icon="ask" onPress={() => mutate(data)} />
                 </>
               ) : (

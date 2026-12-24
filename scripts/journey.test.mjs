@@ -1,8 +1,14 @@
 // Run with:  node --test scripts/
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
-import { defaultPair, journeyProblem, photoDay, signed, timeSpan, weightChange, withWeights } from '../src/lib/journey.ts';
+// The app's imports leave out ".ts", which Node needs.
+registerHooks({
+  resolve: (specifier, context, next) =>
+    next(/^\.\.?\/[^.]*$/.test(specifier) ? `${specifier}.ts` : specifier, context),
+});
+const { defaultPair, journeyProblem, photoDay, signed, timeSpan, weightChange, withWeights } = await import('../src/lib/journey.ts');
 
 const row = (id, day, patch = {}) => ({ id, day, waist_cm: null, note: null, photos: [], weight_id: null, ...patch });
 const weigh = (id, logged_on, weight_kg) => ({ id, logged_on, weight_kg });

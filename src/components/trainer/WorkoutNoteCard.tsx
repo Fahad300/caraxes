@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { functional, spacing } from '../../lib/theme';
+import { useConsent } from '../../lib/trainer/access';
 import {
   useTrainerConnected,
   useTrainerData,
@@ -19,6 +20,7 @@ import { Thinking } from './Thinking';
 // nothing here ever holds up the summary around it.
 export function WorkoutNoteCard({ sessionId }: { sessionId: string }) {
   const connected = useTrainerConnected().data;
+  const { auto } = useConsent();
   const { data, fresh } = useTrainerData();
   const note = useWorkoutNote(sessionId);
   const write = useWriteWorkoutNote(sessionId);
@@ -26,7 +28,7 @@ export function WorkoutNoteCard({ sessionId }: { sessionId: string }) {
 
   const sets = data?.sets.filter((s) => s.sessionId === sessionId).length ?? 0;
   // Finishing again with more sets logged deserves a new note.
-  const due = !!connected && !!data && fresh && sets > 0 && !note.isPending && note.data?.sets !== sets;
+  const due = !!connected && auto && !!data && fresh && sets > 0 && !note.isPending && note.data?.sets !== sets;
   const { mutate } = write;
   useEffect(() => {
     if (!due || !data || asked.current) return;
@@ -34,7 +36,7 @@ export function WorkoutNoteCard({ sessionId }: { sessionId: string }) {
     mutate(data);
   }, [due, data, mutate]);
 
-  if (!connected || (!note.data && !write.isPending && !write.isError)) return null;
+  if (!connected || (!note.data && !write.isPending && !write.isError && (auto || !sets))) return null;
   return (
     <View style={styles.wrap}>
       <Panel style={styles.card}>
@@ -46,8 +48,10 @@ export function WorkoutNoteCard({ sessionId }: { sessionId: string }) {
             <Text style={styles.text}>{write.error.message}</Text>
             <Button label="Try again" variant="secondary" onPress={() => data && mutate(data)} />
           </>
+        ) : note.data ? (
+          <Text style={styles.text}>{note.data.text}</Text>
         ) : (
-          <Text style={styles.text}>{note.data?.text}</Text>
+          <Button label="Ask about this workout" variant="secondary" onPress={() => data && mutate(data)} />
         )}
       </Panel>
       {write.isPending

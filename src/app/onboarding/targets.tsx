@@ -7,7 +7,7 @@ import { Callout } from '../../components/Callout';
 import { StepLayout } from '../../components/StepLayout';
 import { TextField } from '../../components/TextField';
 import { LIMITS, inRange, parseNumber, targetInputs, useOnboarding } from '../../lib/onboarding';
-import { targetNotes } from '../../lib/targetNotes';
+import { calorieWarning, targetNotes } from '../../lib/targetNotes';
 import { calculateTargets } from '../../lib/targets';
 import { functional, spacing } from '../../lib/theme';
 import { localDateKey } from '../../lib/week';
@@ -85,7 +85,8 @@ export default function TargetsStep() {
   }
 
   const adjustment = Math.round(suggestion.calorieAdjustment);
-  const lines = targetNotes(suggestion, inputs.goalType);
+  const lines = targetNotes(suggestion, inputs.goalType, draft.unit);
+  const warning = calorieWarning(parseNumber(calories), inputs.sex);
 
   return (
     <StepLayout
@@ -108,6 +109,7 @@ export default function TargetsStep() {
           Maintenance is about {Math.round(suggestion.tdee)} kcal
           {adjustment === 0 ? '.' : `, ${adjustment > 0 ? 'plus' : 'minus'} ${Math.abs(adjustment)} for your goal.`}
         </Text>
+        {warning ? <Callout icon="warning-outline">{warning}</Callout> : null}
       </View>
 
       <View style={styles.group}>

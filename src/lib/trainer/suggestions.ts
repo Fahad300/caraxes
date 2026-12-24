@@ -2,6 +2,7 @@
 // it. The card you accept is written from the checked change, never from the
 // AI's own words. Pure, tested in scripts/trainer.test.mjs.
 import type { RoutineDayInfo, RoutineEntry, TrainerData } from './days';
+import { snapKg, weightText, type Unit } from '../units';
 
 interface Shape {
   sets: number;
@@ -156,7 +157,7 @@ export function checkAction(raw: any, data: TrainerData, catalog: CatalogName[])
       const lastSession = sets.at(-1)?.sessionId;
       const heaviest = Math.max(0, ...sets.filter((s) => s.sessionId === lastSession).map((s) => s.weight));
       const reps = int(raw.reps, 1, 30);
-      const weight = typeof raw.weightKg === 'number' ? Math.round(raw.weightKg * 2) / 2 : 0;
+      const weight = typeof raw.weightKg === 'number' ? snapKg(raw.weightKg, data.profile.unit ?? 'kg', 0.5) : 0;
       // Never a leap from what you last lifted.
       if (!reps || weight <= 0 || heaviest <= 0 || weight > Math.max(heaviest * 1.1, heaviest + 2.5)) return null;
       return { type: 'lift', exerciseId, name, weight, reps };
@@ -239,10 +240,10 @@ const amount = (target: 'calories' | 'protein' | 'water', value: number) =>
       ? `${value} g`
       : `${Number((value / 1000).toFixed(2))} L`;
 
-export function describe(action: Action): { title: string; detail: string } {
+export function describe(action: Action, unit: Unit = 'kg'): { title: string; detail: string } {
   switch (action.type) {
     case 'lift':
-      return { title: `${action.name}, next time`, detail: `${action.weight} kg for ${action.reps} reps` };
+      return { title: `${action.name}, next time`, detail: `${weightText(action.weight, unit)} for ${action.reps} reps` };
     case 'edit':
       return { title: action.name, detail: `${shapeText(action.to)}, instead of ${shapeText(action.from)}` };
     case 'swap':

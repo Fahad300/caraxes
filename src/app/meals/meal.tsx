@@ -13,8 +13,9 @@ import { Panel } from '../../components/Panel';
 import { SectionTitle } from '../../components/SectionTitle';
 import { TextField } from '../../components/TextField';
 import { todayKey, useFoodLogs } from '../../lib/data';
-import { useDeleteSavedMeal, useLogFoods, useRecentFoods, useSavedMeals, useSaveMeal, type NewFoodLog } from '../../lib/foods';
+import { useDeleteSavedMeal, useLogFoods, useRecentFoods, useRepeats, useSavedMeals, useSaveMeal, type NewFoodLog } from '../../lib/foods';
 import { success } from '../../lib/haptics';
+import { useTimeToLog } from '../../lib/useTimeToLog';
 import {
   asSlot,
   foodCount,
@@ -46,6 +47,8 @@ export default function MealScreen() {
 
   const logs = (useFoodLogs(todayKey()).data ?? []).filter((l) => slotOfLog(l) === slot);
   const saved = (useSavedMeals().data ?? []).filter((m) => m.slot === slot);
+  const repeats = useRepeats(slot) ?? [];
+  const timed = useTimeToLog();
   const recent = useRecentFoods()?.[slot] ?? [];
   const log = useLogFoods();
   const deleteSaved = useDeleteSavedMeal();
@@ -54,8 +57,17 @@ export default function MealScreen() {
 
   const totals = totalsOf(logs);
 
-  const add = (foods: NewFoodLog[]) =>
-    log.mutate({ slot, foods }, { onSuccess: success, onError: (e) => Alert.alert("Couldn't log it", e.message) });
+  const add = (foods: NewFoodLog[], how: string) =>
+    log.mutate(
+      { slot, foods },
+      {
+        onSuccess: () => {
+          success();
+          timed(how);
+        },
+        onError: (e) => Alert.alert("Couldn't log it", e.message),
+      }
+    );
 
   function confirmDelete(id: string, title: string) {
     Alert.alert('Delete this option?', `"${title}" leaves your saved ${SLOT_MANY[slot]}. Days you logged it stay as they are.`, [
@@ -104,6 +116,27 @@ export default function MealScreen() {
         </Panel>
       ) : null}
 
+      {logs.length === 0 && repeats.length > 0 ? (
+        <Panel>
+          <SectionTitle>Same again?</SectionTitle>
+          {repeats.map(({ kind, foods }) => {
+            const t = totalsOf(foods);
+            const title = kind === 'yesterday' ? `Yesterday’s ${SLOT_ONE[slot]}` : `Your usual ${SLOT_ONE[slot]}`;
+            const names = foods.map((f) => f.label.split(',')[0]).join(', ');
+            return (
+              <OptionRow
+                key={kind}
+                title={title}
+                detail={`${names}. ${t.kcal} kcal, ${t.protein} g protein`}
+                addLabel={`Log ${title.toLowerCase()}`}
+                disabled={log.isPending}
+                onAdd={() => add(foods, 'repeat')}
+              />
+            );
+          })}
+        </Panel>
+      ) : null}
+
       <PrimaryButton
         label={logs.length ? 'Add more food' : 'Add food'}
         onPress={() => router.push({ pathname: '/meals/foods', params: { slot } })}
@@ -125,7 +158,7 @@ export default function MealScreen() {
                 detail={`${foodCount(t.count)}, ${t.kcal} kcal, ${t.protein} g protein`}
                 addLabel={`Log ${m.name}`}
                 disabled={log.isPending}
-                onAdd={() => add(m.foods)}
+                onAdd={() => add(m.foods, 'saved')}
                 onDelete={() => confirmDelete(m.id, m.name)}
               />
             );
@@ -143,7 +176,7 @@ export default function MealScreen() {
               detail={amountOf(f)}
               addLabel={`Log ${f.label}`}
               disabled={log.isPending}
-              onAdd={() => add([f])}
+              onAdd={() => add([f], 'recent')}
             />
           ))}
         </Panel>

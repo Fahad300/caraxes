@@ -3,10 +3,12 @@ import { useState } from 'react';
 
 import { DateField } from '../../components/DateField';
 import { OptionCard, OptionGroup, type OutlineIconName } from '../../components/onboarding/OptionCard';
+import { ChipGroup } from '../../components/onboarding/ChipGroup';
 import { StepLayout } from '../../components/StepLayout';
-import { TextField } from '../../components/TextField';
+import { WeightField } from '../../components/WeightField';
 import { LIMITS, inRange, parseNumber, useOnboarding } from '../../lib/onboarding';
 import type { GoalType } from '../../lib/targets';
+import { rangeText } from '../../lib/units';
 import { localDateKey } from '../../lib/week';
 
 const GOALS: { value: GoalType; title: string; description: string; icon: OutlineIconName }[] = [
@@ -28,11 +30,15 @@ export default function GoalStep() {
     if (!draft.goalType) return setError('Choose a goal.');
 
     const weight = parseNumber(draft.weightKg);
-    if (!inRange(weight, LIMITS.weightKg)) return setError('Enter your current weight in kg, between 30 and 300.');
+    if (!inRange(weight, LIMITS.weightKg)) {
+      return setError(`Enter your current weight, ${rangeText(LIMITS.weightKg, draft.unit)}.`);
+    }
 
     if (needsTarget) {
       const target = parseNumber(draft.targetWeightKg);
-      if (!inRange(target, LIMITS.weightKg)) return setError('Enter a target weight in kg, between 30 and 300.');
+      if (!inRange(target, LIMITS.weightKg)) {
+        return setError(`Enter a target weight, ${rangeText(LIMITS.weightKg, draft.unit)}.`);
+      }
       if (draft.goalType === 'fat_loss' && target >= weight) {
         return setError('For fat loss, your target weight should be below your current weight.');
       }
@@ -70,24 +76,31 @@ export default function GoalStep() {
         ))}
       </OptionGroup>
 
-      <TextField
-        label="Current weight (kg)"
-        value={draft.weightKg}
-        onChangeText={(weightKg) => update({ weightKg })}
-        placeholder="e.g. 84.5"
-        keyboardType="decimal-pad"
-        returnKeyType="done"
+      <ChipGroup
+        label="Weights in"
+        options={[
+          { value: 'kg', label: 'Kilograms' },
+          { value: 'lb', label: 'Pounds' },
+        ]}
+        value={draft.unit}
+        onChange={(unit) => update({ unit })}
+      />
+      <WeightField
+        label="Current weight"
+        kg={draft.weightKg}
+        unit={draft.unit}
+        onChange={(weightKg) => update({ weightKg })}
+        placeholderKg={84}
       />
 
       {needsTarget ? (
         <>
-          <TextField
-            label="Target weight (kg)"
-            value={draft.targetWeightKg}
-            onChangeText={(targetWeightKg) => update({ targetWeightKg })}
-            placeholder="e.g. 80"
-            keyboardType="decimal-pad"
-            returnKeyType="done"
+          <WeightField
+            label="Target weight"
+            kg={draft.targetWeightKg}
+            unit={draft.unit}
+            onChange={(targetWeightKg) => update({ targetWeightKg })}
+            placeholderKg={80}
           />
           <DateField
             label="Target date (optional)"

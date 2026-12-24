@@ -16,6 +16,8 @@ import { LIMITS } from '../lib/onboarding';
 import { useProfile } from '../lib/profile';
 import { dangerText, functional, spacing } from '../lib/theme';
 import { FLAME_ROOM } from '../lib/trainer/flame';
+import { bodyKg, bodyWeight, fromKg, weightText } from '../lib/units';
+import { useUnit } from '../lib/useUnit';
 import { average } from '../lib/weight';
 
 const FIRST_WEIGHT_KG = 75;
@@ -30,6 +32,7 @@ export default function WeightScreen() {
   const weights = useWeights();
   const entries = useMemo(() => weights.data ?? [], [weights.data]);
   const profile = useProfile().data;
+  const unit = useUnit();
   const logWeight = useLogWeight();
   const deleteWeight = useDeleteWeight();
 
@@ -40,7 +43,7 @@ export default function WeightScreen() {
   const today = todayKey();
   const latest = entries[0] ?? null;
   const loggedToday = latest?.logged_on === today;
-  const value = picked ?? latest?.weight_kg ?? FIRST_WEIGHT_KG;
+  const value = picked ?? fromKg(latest?.weight_kg ?? FIRST_WEIGHT_KG, unit);
 
   const points = useMemo(
     () => [...entries].reverse().map((e) => ({ dateKey: e.logged_on, value: e.weight_kg })),
@@ -52,11 +55,11 @@ export default function WeightScreen() {
     const recent = average(lately.slice(0, 7));
     const before = average(lately.slice(7, 14));
     if (recent === null) return null;
-    if (before === null) return `Your recent average is ${recent.toFixed(1)} kg. A trend appears after a few more days.`;
+    if (before === null) return `Your recent average is ${bodyWeight(recent, unit)} ${unit}. A trend appears after a few more days.`;
     const delta = recent - before;
-    if (Math.abs(delta) <= 0.2) return `Holding steady at ${recent.toFixed(1)} kg on average.`;
-    return `Your average is ${delta < 0 ? 'down' : 'up'} ${Math.abs(delta).toFixed(1)} kg, comparing your last 7 weigh-ins with the 7 before.`;
-  }, [entries]);
+    if (Math.abs(delta) <= 0.2) return `Holding steady at ${bodyWeight(recent, unit)} ${unit} on average.`;
+    return `Your average is ${delta < 0 ? 'down' : 'up'} ${bodyWeight(Math.abs(delta), unit)} ${unit}, comparing your last 7 weigh-ins with the 7 before.`;
+  }, [entries, unit]);
 
   // Progress from your earliest entry toward the target weight.
   const target = profile?.target_weight_kg ?? null;
@@ -68,7 +71,7 @@ export default function WeightScreen() {
 
   function submit() {
     setError(null);
-    logWeight.mutate(Math.round(value * 10) / 10, {
+    logWeight.mutate(bodyKg(value, unit), {
       onSuccess: () => {
         success();
         setPicked(null);
@@ -100,14 +103,14 @@ export default function WeightScreen() {
           <Panel style={styles.form}>
             <NumberStepper
               // Remount when the starting value changes underneath it.
-              key={latest?.id ?? 'first'}
+              key={`${latest?.id ?? 'first'}-${unit}`}
               label={loggedToday ? 'Logged today. Change it if you need to' : 'This morning'}
               value={value}
-              min={LIMITS.weightKg[0]}
-              max={LIMITS.weightKg[1]}
+              min={Math.ceil(fromKg(LIMITS.weightKg[0], unit))}
+              max={Math.floor(fromKg(LIMITS.weightKg[1], unit))}
               step={0.1}
               decimals={1}
-              unit="kg"
+              unit={unit}
               onChange={setPicked}
             />
             {error ? (
@@ -125,7 +128,7 @@ export default function WeightScreen() {
 
           {points.length > 0 ? (
             <Panel style={styles.card}>
-              <LineChart points={points} format={(v) => `${v.toFixed(1)} kg`} description="Body weight" />
+              <LineChart points={points} format={(v) => `${bodyWeight(v, unit)} ${unit}`} description="Body weight" />
               {trend ? <Text style={styles.trend}>{trend}</Text> : null}
             </Panel>
           ) : null}
@@ -133,8 +136,8 @@ export default function WeightScreen() {
           {goal && target !== null ? (
             <Panel style={styles.card}>
               <View style={styles.goalRow}>
-                <Text style={styles.goalLabel}>Target {target} kg</Text>
-                <Text style={styles.goalValue}>{goal.toGo.toFixed(1)} kg to go</Text>
+                <Text style={styles.goalLabel}>Target {weightText(target, unit)}</Text>
+                <Text style={styles.goalValue}>{bodyWeight(goal.toGo, unit)} {unit} to go</Text>
               </View>
               <ProgressBar fraction={goal.fraction} label="Progress to target weight" />
             </Panel>
@@ -151,7 +154,7 @@ export default function WeightScreen() {
       renderItem={({ item }) => (
         <EntryRow
           title={friendlyDate(item.logged_on, today)}
-          value={`${item.weight_kg.toFixed(1)} kg`}
+          value={`${bodyWeight(item.weight_kg, unit)} ${unit}`}
           deleteLabel={`Delete weigh-in from ${friendlyDate(item.logged_on, today)}`}
           onDelete={() => confirmDelete(item.id, inlineDate(item.logged_on, today))}
         />

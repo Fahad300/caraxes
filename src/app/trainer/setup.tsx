@@ -16,8 +16,9 @@ import { accent, dangerText, functional, spacing } from '../../lib/theme';
 import { bedtimeWithReport, eveningOf } from '../../lib/plan';
 import { formatTime } from '../../lib/time';
 import { usePlan } from '../../lib/usePlan';
+import { useConsent, useFlameAllowed, useWithdraw } from '../../lib/trainer/access';
 import { useDayEnd } from '../../lib/trainer/reviewTime';
-import { provider, useConnectTrainer, useDisconnectTrainer, useTrainerConnected } from '../../lib/trainer/trainer';
+import { provider, useConnectTrainer, useTrainerConnected } from '../../lib/trainer/trainer';
 
 const STEPS = [
   'Open Google AI Studio with the button below and sign in with any Google account.',
@@ -25,10 +26,12 @@ const STEPS = [
   'Copy the key, come back here and paste it.',
 ];
 
-// The AI key, and when your day ends.
+// Your consent, the AI key, and when your day ends.
 export default function TrainerSetup() {
   const insets = useSafeAreaInsets();
   const connected = useTrainerConnected().data;
+  const allowed = useFlameAllowed();
+  const { given } = useConsent();
   return (
     <ScrollView
       style={styles.screen}
@@ -36,28 +39,66 @@ export default function TrainerSetup() {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
-      {connected === undefined ? null : connected ? <Connected /> : <Connect />}
+      {!allowed ? (
+        <Text style={styles.text}>The Flame is only for people of 18 and over.</Text>
+      ) : connected === undefined ? null : !given ? (
+        <Agree />
+      ) : connected ? (
+        <Connected />
+      ) : (
+        <Connect />
+      )}
 
       <SectionTitle>End of your day</SectionTitle>
       <DayEnd />
 
-      <SectionTitle>What The Flame sees</SectionTitle>
-      <Panel style={styles.card}>
-        <Text style={styles.text}>
-          With each question the app sends Google your training goal, target weight and date, your workout, food, water, sleep,
-          supplement and weight logs, and your routine, bedtime list, foods and saved meals. It never sends your name, date of birth or height.
-        </Text>
-        <Text style={styles.text}>
-          When you talk to it, the recording goes to Google too. The app only listens after you tap the microphone, and
-          doesn’t keep the recording.
-        </Text>
-        <Text style={styles.text}>
-          On the free tier Google may use what is sent to improve its products, and people there may read it. So don’t type
-          anything private in the chat, or say it.
-        </Text>
-        <Text style={styles.text}>The Flame is an AI and can be wrong. It isn’t a doctor.</Text>
-      </Panel>
+      {allowed && given ? (
+        <>
+          <SectionTitle>What The Flame sees</SectionTitle>
+          <Panel style={styles.card}>
+            <WhatIsSent />
+          </Panel>
+        </>
+      ) : null}
     </ScrollView>
+  );
+}
+
+function WhatIsSent() {
+  return (
+    <>
+      <Text style={styles.text}>
+        With each question the app sends Google your training goal, target weight and date, your workout, food, water, sleep,
+        supplement and weight logs, and your routine, bedtime list, foods and saved meals. It never sends your name, date of
+        birth, height or photos.
+      </Text>
+      <Text style={styles.text}>
+        When you talk to it, the recording goes to Google too. The app only listens after you tap the microphone, and doesn’t
+        keep the recording.
+      </Text>
+      <Text style={styles.text}>
+        On the free tier Google may use what is sent to improve its products, and people there may read it. So don’t type
+        anything private in the chat, or say it.
+      </Text>
+      <Text style={styles.text}>
+        The Flame is an AI and can be wrong. It isn’t a doctor, and doesn’t answer questions about pain, illness or medicine.
+      </Text>
+    </>
+  );
+}
+
+// Before anything can be sent, and before a key is asked for.
+function Agree() {
+  const { give, saving } = useConsent();
+  return (
+    <>
+      <SectionTitle>Before you start</SectionTitle>
+      <Panel style={styles.card}>
+        <WhatIsSent />
+        <Button label="I’m 18 or over and I agree" onPress={give} loading={saving} />
+        <Text style={styles.note}>You can take this back here at any time. The rest of the app works without The Flame.</Text>
+      </Panel>
+    </>
   );
 }
 
@@ -126,17 +167,9 @@ function Connect() {
 }
 
 function Connected() {
-  const disconnect = useDisconnectTrainer();
-  function confirm() {
-    Alert.alert('Remove the key?', 'The Flame stops working until you add one again. Your score and past reviews stay.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => disconnect.mutate(undefined, { onError: (e) => Alert.alert("Couldn't remove it", e.message) }),
-      },
-    ]);
-  }
+  const withdraw = useWithdraw();
+  const { auto, setAuto, saving } = useConsent();
+  const [sure, setSure] = useState(false);
   return (
     <Panel style={styles.card}>
       <View style={styles.status}>
@@ -146,7 +179,31 @@ function Connected() {
           <Text style={styles.note}>Connected to {provider.name}</Text>
         </View>
       </View>
-      <Button label="Remove the key" variant="secondary" onPress={confirm} loading={disconnect.isPending} />
+      <Text style={styles.text}>
+        {auto
+          ? 'It writes a note after each workout and a review at the end of each day, by itself.'
+          : 'It only writes when you ask it to.'}
+      </Text>
+      <View style={styles.chips}>
+        <Chip label="By itself" selected={auto} onPress={() => !saving && setAuto(true)} />
+        <Chip label="Only when I ask" selected={!auto} onPress={() => !saving && setAuto(false)} />
+      </View>
+      {sure ? (
+        <>
+          <Text style={styles.text}>
+            This removes your key and takes back your consent, so nothing is sent any more. Your score and past reviews stay.
+          </Text>
+          <Button
+            label="Yes, stop using The Flame"
+            variant="danger"
+            loading={withdraw.isPending}
+            onPress={() => withdraw.mutate(undefined, { onError: (e) => Alert.alert("Couldn't stop it", e.message) })}
+          />
+          <Button label="Keep it" variant="secondary" onPress={() => setSure(false)} />
+        </>
+      ) : (
+        <Button label="Stop using The Flame" variant="secondary" onPress={() => setSure(true)} />
+      )}
     </Panel>
   );
 }

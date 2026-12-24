@@ -1,9 +1,11 @@
-// Every badge, worked out from the logs like everything in stats.ts: nothing
-// about them is stored, so a badge can be added here and is earned at once by
-// whoever already did it. The id is also its artwork's file name
+// Every badge and how far along it is, worked out from the logs. Once earned a
+// badge is kept with its day (useBadges.ts), so nothing that changes later takes
+// it away. A badge added here is earned at once by whoever already did it. The
+// id is also its artwork's file name
 // (assets/badges/<id>.png), so ids must not change.
 import {
-  longestWeekRun, daysReaching, levelFor, loggedDays, longestRun, mondayKey, personalRecords, totalXp, volumeOf,
+  levelFor, loggedDays, longestRun, longestStreak, longestWeekRun, mondayKey, personalRecords, proteinDays, streakDays, totalXp, volumeOf,
+  waterDays,
   type History, type Targets,
 } from './stats';
 
@@ -20,10 +22,14 @@ export interface Badge {
   have: number;
   need: number;
   unit?: string;
+  earnedOn?: string; // the day it was kept
 }
 
-export const isEarned = (b: Badge) => b.have >= b.need;
-export const badgeProgress = (b: Badge) => Math.max(0, Math.min(1, b.have / b.need));
+export const isEarned = (b: Badge) => !!b.earnedOn || b.have >= b.need;
+export const badgeProgress = (b: Badge) => (isEarned(b) ? 1 : Math.max(0, Math.min(1, b.have / b.need)));
+
+export const withAwards = (list: Badge[], awards: Record<string, string>): Badge[] =>
+  list.map((b) => (awards[b.id] ? { ...b, earnedOn: awards[b.id] } : b));
 
 const MUSCLE_GROUPS = 9;
 const GOOD_NIGHT_MINUTES = 7 * 60;
@@ -49,7 +55,9 @@ function goalProgress(h: History, targetKg: number | null | undefined): number {
   return max(h.weights.map((w) => (w.kg - start) / (targetKg - start)));
 }
 
-export function badges(h: History, targets: Targets): Badge[] {
+// `old` counts streaks the way they were first counted, any log at all, for
+// badges that were earned before the rule changed.
+export function badges(h: History, targets: Targets, old = false): Badge[] {
   const workouts = groupSets(h, (s) => s.sessionId, (s) => s);
   const weeks = groupSets(h, (s) => mondayKey(s.dateKey), (s) => s);
   const daysInWeek = new Map([...weeks].map(([week, sets]) => [week, new Set(sets.map((s) => s.dateKey)).size]));
@@ -61,16 +69,16 @@ export function badges(h: History, targets: Targets): Badge[] {
   const biggestWorkout = Math.round(max([...workouts.values()].map(volumeOf)));
   const lifted = Math.round(volumeOf(h.sets));
 
-  const protein = daysReaching(h.proteinByDay, targets.proteinG);
-  const water = daysReaching(h.waterByDay, targets.waterMl);
-  const streak = longestRun([...loggedDays(h)]);
+  const protein = proteinDays(h, targets);
+  const water = waterDays(h, targets);
+  const streak = old ? longestRun([...loggedDays(h)]) : longestStreak(streakDays(h, targets));
 
   const goodNights = Object.keys(h.sleepMinutesByDay).filter((d) => h.sleepMinutesByDay[d] >= GOOD_NIGHT_MINUTES);
   const goal = Math.floor(goalProgress(h, targets.weightKg) * 100);
 
   const trained = new Set(h.sets.map((s) => s.dateKey));
-  const [proteinDays, slept] = [new Set(protein), new Set(h.sleepDays)];
-  const perfect = water.filter((d) => trained.has(d) && proteinDays.has(d) && slept.has(d)).length;
+  const [fed, slept] = [new Set(protein), new Set(h.sleepDays)];
+  const perfect = water.filter((d) => trained.has(d) && fed.has(d) && slept.has(d)).length;
   const { level } = levelFor(totalXp(h, targets));
 
   const badge = (group: BadgeGroup, id: string, title: string, detail: string, have: number, need: number, unit?: string): Badge =>
@@ -109,10 +117,10 @@ export function badges(h: History, targets: Targets): Badge[] {
     badge('Water', 'water-50-days', 'Storm caller', 'Hit water on 50 days', water.length, 50),
     badge('Water', 'water-150-days', 'Sea dragon', 'Hit water on 150 days', water.length, 150),
 
-    badge('Streaks', 'streak-7', 'Kindled', 'Log something 7 days in a row', streak, 7),
-    badge('Streaks', 'streak-30', 'Ablaze', 'Log something 30 days in a row', streak, 30),
-    badge('Streaks', 'streak-100', 'Inferno', 'Log something 100 days in a row', streak, 100),
-    badge('Streaks', 'streak-365', 'Eternal flame', 'Log something 365 days in a row', streak, 365),
+    badge('Streaks', 'streak-7', 'Kindled', 'Train or hit a target 7 days running, with one day off a week', streak, 7),
+    badge('Streaks', 'streak-30', 'Ablaze', 'Train or hit a target 30 days running, with one day off a week', streak, 30),
+    badge('Streaks', 'streak-100', 'Inferno', 'Train or hit a target 100 days running, with one day off a week', streak, 100),
+    badge('Streaks', 'streak-365', 'Eternal flame', 'Train or hit a target 365 days running, with one day off a week', streak, 365),
 
     badge('Sleep', 'sleep-7', 'Moonrise', 'Log your sleep 7 nights in a row', longestRun(h.sleepDays), 7),
     badge('Sleep', 'sleep', 'Sleeping dragon', 'Log 14 nights of sleep', h.sleepDays.length, 14),
@@ -142,6 +150,8 @@ function historyUntil(h: History, day: string): History {
   const upTo = <T>(byDay: Record<string, T>) => Object.fromEntries(Object.entries(byDay).filter(([d]) => d <= day));
   return {
     sets: h.sets.filter((s) => s.dateKey <= day),
+    sessions: h.sessions.filter((s) => s.dateKey <= day),
+    targetsByDay: h.targetsByDay,
     proteinByDay: upTo(h.proteinByDay),
     waterByDay: upTo(h.waterByDay),
     weights: h.weights.filter((w) => w.dateKey <= day),
@@ -154,8 +164,8 @@ function historyUntil(h: History, day: string): History {
 // The day a badge was earned, or null if it hasn't been. An earned badge stays
 // earned as the log grows, so the first day that has it can be searched for by
 // halves instead of replaying every day.
-export function earnedOn(id: string, h: History, targets: Targets): string | null {
-  const has = (history: History) => badges(history, targets).some((b) => b.id === id && isEarned(b));
+export function earnedOn(id: string, h: History, targets: Targets, old = false): string | null {
+  const has = (history: History) => badges(history, targets, old).some((b) => b.id === id && isEarned(b));
   if (!has(h)) return null;
   const days = [
     ...new Set([

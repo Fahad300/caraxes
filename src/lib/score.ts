@@ -25,6 +25,7 @@ export interface DayBasis {
   kcal: number | null;
   waterMl: number | null;
   supplements: number; // how many are on the list
+  lean?: boolean; // a busy day: only training, protein and the weigh-in count
 }
 
 export interface LiftSet {
@@ -45,9 +46,10 @@ export interface DayLog {
   waterMl: number;
   sleepMinutes: number | null;
   supplementsTaken: number;
+  weighedIn?: boolean;
 }
 
-export type PartKey = 'training' | 'food' | 'water' | 'sleep' | 'supplements';
+export type PartKey = 'training' | 'food' | 'water' | 'sleep' | 'supplements' | 'weight';
 
 export interface ScorePart {
   key: PartKey;
@@ -61,9 +63,10 @@ export interface DayScore {
   score: number;
   parts: ScorePart[];
   restDay: boolean;
+  lean?: boolean;
 }
 
-const WEIGHT: Record<PartKey, number> = { training: 40, food: 25, water: 15, sleep: 15, supplements: 5 };
+const WEIGHT: Record<PartKey, number> = { training: 40, food: 25, water: 15, sleep: 15, supplements: 5, weight: 5 };
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
@@ -176,10 +179,18 @@ function share(keys: PartKey[]): Record<string, number> {
   return out;
 }
 
+type Found = { key: PartKey; label: string; result: { fraction: number; note: string } | null };
+
 export function dayScore(basis: DayBasis, log: DayLog): DayScore {
   const restDay = !log.planned?.lifts.length && log.sets.length === 0;
-  const found: { key: PartKey; label: string; result: { fraction: number; note: string } | null }[] = [
-    { key: 'training', label: 'Training', result: restDay ? null : training(log) },
+  const train: Found = { key: 'training', label: 'Training', result: restDay ? null : training(log) };
+  const essentials: Found[] = [
+    train,
+    { key: 'food', label: 'Protein', result: food({ ...basis, kcal: null }, log) },
+    { key: 'weight', label: 'Weigh-in', result: { fraction: log.weighedIn ? 1 : 0, note: log.weighedIn ? 'Logged' : 'Not logged' } },
+  ];
+  const everything: Found[] = [
+    train,
     { key: 'food', label: 'Food', result: food(basis, log) },
     {
       key: 'water',
@@ -202,6 +213,7 @@ export function dayScore(basis: DayBasis, log: DayLog): DayScore {
     },
   ];
 
+  const found = basis.lean ? essentials : everything;
   const counted = found.filter((f) => f.result !== null);
   const max = share(counted.map((f) => f.key));
   const parts = counted.map(({ key, label, result }) => ({
@@ -211,7 +223,7 @@ export function dayScore(basis: DayBasis, log: DayLog): DayScore {
     points: Math.round((result?.fraction ?? 0) * max[key]),
     note: result?.note ?? '',
   }));
-  return { score: parts.reduce((sum, p) => sum + p.points, 0), parts, restDay };
+  return { score: parts.reduce((sum, p) => sum + p.points, 0), parts, restDay, ...(basis.lean ? { lean: true } : {}) };
 }
 
 export const scoreWord = (score: number) =>

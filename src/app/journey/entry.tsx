@@ -8,6 +8,7 @@ import { DateField } from '../../components/DateField';
 import { Photo } from '../../components/journey/Photo';
 import { PrimaryButton } from '../../components/onboarding/PrimaryButton';
 import { TextField } from '../../components/TextField';
+import { WeightField } from '../../components/WeightField';
 import { todayKey } from '../../lib/data';
 import { longDate } from '../../lib/dates';
 import { success } from '../../lib/haptics';
@@ -16,6 +17,7 @@ import { LIMITS, parseNumber } from '../../lib/onboarding';
 import { pickPhotos, type PhotoSource } from '../../lib/photoPicker';
 import { dangerText, functional, spacing } from '../../lib/theme';
 import { useCoverFlame } from '../../lib/trainer/flame';
+import { useUnit } from '../../lib/useUnit';
 import { useDeleteJourney, useJourney, useSaveJourney, type FormPhoto } from '../../lib/useJourney';
 
 // One day of the journey, new or being changed.
@@ -39,6 +41,7 @@ const round1 = (n: number | null) => (n === null ? null : Math.round(n * 10) / 1
 
 function EntryForm({ entry, entries, weights }: FormProps) {
   const today = todayKey();
+  const unit = useUnit();
   const save = useSaveJourney();
   const remove = useDeleteJourney();
 
@@ -80,12 +83,12 @@ function EntryForm({ entry, entries, weights }: FormProps) {
     const input = {
       id: entry?.id ?? null,
       day,
-      kg: round1(parseNumber(weight)),
+      kg: parseNumber(weight),
       waistCm: round1(parseNumber(waist)),
       note,
       photos,
     };
-    const problem = journeyProblem({ ...input, photoCount: photos.length }, { weight, waist }, entries, today, LIMITS.weightKg);
+    const problem = journeyProblem({ ...input, photoCount: photos.length }, { weight, waist }, entries, today, LIMITS.weightKg, unit);
     setError(problem);
     if (problem) return;
     save.mutate(input, {
@@ -169,13 +172,7 @@ function EntryForm({ entry, entries, weights }: FormProps) {
 
         <View style={styles.sources}>
           <View style={styles.half}>
-            <TextField
-              label="Weight (kg)"
-              value={weight}
-              onChangeText={setTypedWeight}
-              placeholder="Optional"
-              keyboardType="decimal-pad"
-            />
+            <WeightField label="Weight" kg={weight} unit={unit} onChange={setTypedWeight} placeholder="Optional" />
           </View>
           <View style={styles.half}>
             <TextField label="Waist (cm)" value={waist} onChangeText={setWaist} placeholder="Optional" keyboardType="decimal-pad" />

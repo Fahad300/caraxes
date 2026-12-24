@@ -6,6 +6,7 @@ import { success } from '../../lib/haptics';
 import { SLOT_LABEL, type MealSlot } from '../../lib/meals';
 import { parseNumber } from '../../lib/onboarding';
 import { dangerText, spacing } from '../../lib/theme';
+import { useTimeToLog } from '../../lib/useTimeToLog';
 import { Button } from '../Button';
 import { TextField } from '../TextField';
 
@@ -19,6 +20,7 @@ export function QuickAdd({ slot, onDone }: { slot: MealSlot; onDone: () => void 
   const [label, setLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const log = useLogFoods();
+  const timed = useTimeToLog();
 
   function submit() {
     const p = parseNumber(protein);
@@ -42,6 +44,7 @@ export function QuickAdd({ slot, onDone }: { slot: MealSlot; onDone: () => void 
       {
         onSuccess: () => {
           success();
+          timed('typed');
           onDone();
         },
         onError: (e) => setError(e.message),

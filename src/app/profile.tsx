@@ -9,10 +9,11 @@ import { DateField } from '../components/DateField';
 import { NumberStepper } from '../components/onboarding/NumberStepper';
 import { PrimaryButton } from '../components/onboarding/PrimaryButton';
 import { TextField } from '../components/TextField';
+import { WeightField } from '../components/WeightField';
 import { inlineDate } from '../lib/dates';
 import { LIMITS, inRange, parseNumber } from '../lib/onboarding';
 import { useLatestWeight, useProfile, useUpdateProfile, type Profile } from '../lib/profile';
-import { targetNotes } from '../lib/targetNotes';
+import { calorieWarning, targetNotes } from '../lib/targetNotes';
 import {
   ageOn,
   calculateTargets,
@@ -21,6 +22,7 @@ import {
   type Sex,
 } from '../lib/targets';
 import { dangerText, functional, radius, spacing } from '../lib/theme';
+import { asUnit, rangeText, weightText, type Unit } from '../lib/units';
 import { localDateKey } from '../lib/week';
 
 const SEXES: { value: Sex; label: string }[] = [
@@ -38,6 +40,10 @@ const ACTIVITY: { value: ActivityLevel; label: string }[] = [
   { value: 'light', label: 'Lightly active' },
   { value: 'moderate', label: 'Active' },
   { value: 'very_active', label: 'Very active' },
+];
+const UNITS: { value: Unit; label: string }[] = [
+  { value: 'kg', label: 'Kilograms' },
+  { value: 'lb', label: 'Pounds' },
 ];
 const WEEK_STARTS = [
   { value: 1, label: 'Monday' },
@@ -61,6 +67,7 @@ interface Form {
   waterMl: string;
   weekStart: number;
   restSeconds: number;
+  unit: Unit;
 }
 
 const str = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n));
@@ -82,6 +89,7 @@ function fromProfile(p: Profile | null | undefined): Form {
     waterMl: str(p?.water_target_ml),
     weekStart: p?.week_start ?? 1,
     restSeconds: p?.default_rest_seconds ?? 90,
+    unit: asUnit(p?.weight_unit),
   };
 }
 
@@ -120,7 +128,9 @@ function validate(form: Form, currentWeightKg: number | null, today: string): st
 
   if (needsTarget(form.goalType)) {
     const target = parseNumber(form.targetWeightKg);
-    if (!inRange(target, LIMITS.weightKg)) return 'Target weight should be between 30 and 300 kg.';
+    if (!inRange(target, LIMITS.weightKg)) {
+      return `Target weight should be ${rangeText(LIMITS.weightKg, form.unit)}.`;
+    }
     if (currentWeightKg !== null) {
       if (form.goalType === 'fat_loss' && target >= currentWeightKg) {
         return 'For fat loss, the target weight should be below your current weight.';
@@ -161,6 +171,8 @@ export default function ProfileScreen() {
   const today = localDateKey(new Date());
   const dirty = useMemo(() => canonical(form) !== canonical(fromProfile(profile)), [form, profile]);
 
+  const warning = calorieWarning(parseNumber(form.calories), form.sex);
+
   function set(patch: Partial<Form>) {
     setForm((prev) => ({ ...prev, ...patch }));
     setSaved(false);
@@ -190,7 +202,7 @@ export default function ProfileScreen() {
       proteinHighG: String(result.proteinHighG),
       waterMl: String(result.waterMl),
     });
-    setNotes(targetNotes(result, form.goalType));
+    setNotes(targetNotes(result, form.goalType, form.unit));
     setError(null);
   }
 
@@ -217,6 +229,7 @@ export default function ProfileScreen() {
         water_target_ml: Math.round(parseNumber(form.waterMl) as number),
         week_start: form.weekStart,
         default_rest_seconds: form.restSeconds,
+        weight_unit: form.unit,
       },
       {
         onSuccess: () => setSaved(true),
@@ -272,7 +285,7 @@ export default function ProfileScreen() {
           <View style={styles.readonly}>
             <Text style={styles.readonlyLabel}>Current weight</Text>
             <Text style={styles.readonlyValue}>
-              {latestWeight ? `${latestWeight.weight_kg} kg` : 'Not logged yet'}
+              {latestWeight ? weightText(latestWeight.weight_kg, form.unit) : 'Not logged yet'}
             </Text>
             <Text style={styles.readonlyHint}>
               {latestWeight ? `Last logged ${inlineDate(latestWeight.logged_on, today)}. ` : ''}It comes from your weight log, not your
@@ -281,11 +294,11 @@ export default function ProfileScreen() {
           </View>
           {needsTarget(form.goalType) ? (
             <>
-              <TextField
-                label="Target weight (kg)"
-                value={form.targetWeightKg}
-                onChangeText={(targetWeightKg) => set({ targetWeightKg })}
-                keyboardType="decimal-pad"
+              <WeightField
+                label="Target weight"
+                kg={form.targetWeightKg}
+                unit={form.unit}
+                onChange={(targetWeightKg) => set({ targetWeightKg })}
               />
               <DateField
                 label="Target date (optional)"
@@ -325,6 +338,7 @@ export default function ProfileScreen() {
             onChangeText={(calories) => set({ calories })}
             keyboardType="number-pad"
           />
+          {warning ? <Callout icon="warning-outline">{warning}</Callout> : null}
           <View style={styles.row}>
             <View style={styles.half}>
               <TextField
@@ -356,6 +370,11 @@ export default function ProfileScreen() {
         </Section>
 
         <Section title="Preferences">
+          <Field label="Weights in">
+            {UNITS.map((o) => (
+              <Chip key={o.value} label={o.label} selected={form.unit === o.value} onPress={() => set({ unit: o.value })} />
+            ))}
+          </Field>
           <Field label="Week starts on">
             {WEEK_STARTS.map((o) => (
               <Chip

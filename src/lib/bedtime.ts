@@ -26,17 +26,14 @@ export interface SupplementLog {
   taken_on: string;
 }
 
+// The id the vitamin had on the first version of this list; see linkSupplements.
 export const VITAMIN_ID = 'bedtime-vitamin';
 
-// Where everyone starts. Fixed ids, so the list is the same until it is edited.
-export const DEFAULT_BEDTIME: BedtimeItem[] = (
-  [
-    ['bedtime-flame', 'The Flame’s report', 'flame'],
-    [VITAMIN_ID, 'Vitamin', null],
-    ['bedtime-hairmax', 'HairMax', null],
-    ['bedtime-face-cream', 'Face cream', null],
-  ] as const
-).map(([id, title, opens], i) => ({ id, title, opens, supplement_id: null, weekdays: null, sort_order: i + 1 }));
+// Where everyone starts: one thing, and the rest is yours to add. A fixed id,
+// so the list is the same until it is edited.
+export const DEFAULT_BEDTIME: BedtimeItem[] = [
+  { id: 'bedtime-flame', title: 'Check today’s score', opens: 'flame', supplement_id: null, weekdays: null, sort_order: 1 },
+];
 
 // Ties the starting list to the supplements you already track, so nothing is
 // ticked twice. Run once: when the list first appears, or after setup.

@@ -3,6 +3,7 @@
 //
 // A day's weight is never copied here. It lives in the weight log, so the
 // journey, the weight chart and your goal always agree.
+import { rangeText, type Unit } from './units';
 
 export const MAX_PHOTOS = 4;
 export const WAIST_CM = [40, 200] as const;
@@ -79,7 +80,8 @@ export function journeyProblem(
   typed: { weight: string; waist: string },
   entries: readonly Pick<JourneyRow, 'id' | 'day'>[],
   today: string,
-  weightLimits: readonly [number, number]
+  weightLimits: readonly [number, number],
+  unit: Unit = 'kg'
 ): string | null {
   if (!draft.day) return 'Enter the date this was.';
   if (draft.day > today) return 'The date can’t be in the future.';
@@ -89,7 +91,7 @@ export function journeyProblem(
   }
   const within = (n: number | null, [min, max]: readonly [number, number]) => n !== null && n >= min && n <= max;
   if (typed.weight.trim() && !within(draft.kg, weightLimits)) {
-    return `Weight should be between ${weightLimits[0]} and ${weightLimits[1]} kg.`;
+    return `Weight should be ${rangeText(weightLimits, unit)}.`;
   }
   if (typed.waist.trim() && !within(draft.waistCm, WAIST_CM)) {
     return `Waist should be between ${WAIST_CM[0]} and ${WAIST_CM[1]} cm.`;

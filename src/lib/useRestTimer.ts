@@ -3,22 +3,40 @@ import { AppState } from 'react-native';
 
 import { success } from './haptics';
 import { cancelScheduledNotification, scheduleRestEndNotification } from './notifications';
+import { supabase } from './supabase';
+import type { DaySession } from './workout';
 
-// Rest timers are tracked by absolute end-time, not a decrementing counter,
-// so they stay correct across backgrounding/screen lock. A local
-// notification covers the case where the app is fully backgrounded and JS
-// timers are suspended.
-export function useRestTimer() {
+// The rest between sets. It is a moment in time, not a counter, and it is saved
+// with the workout: leaving the screen, or the app, and coming back finds the
+// same rest and the same alert. The alert covers the time the app is asleep.
+export function useRestTimer(session: Pick<DaySession, 'id' | 'rest'> | null | undefined) {
   const [endAt, setEndAt] = useState<number | null>(null);
   // Wall-clock reading used to derive secondsLeft; refreshed by the interval
   // and on foregrounding so render never has to call Date.now().
   const [now, setNow] = useState(0);
   // Full length of the running rest, extensions included, for the progress bar.
   const [totalSeconds, setTotalSeconds] = useState(0);
-  const endAtRef = useRef<number | null>(null);
-  const notificationId = useRef<string | null>(null);
+  const alertId = useRef<string | null>(null);
+  const sessionId = useRef<string | null>(null);
+  // Every start, extension and skip gets a number, so an alert that was still
+  // being set up when the rest changed is taken back.
+  const turn = useRef(0);
+  const picked = useRef(false);
 
   const secondsLeft = endAt === null ? 0 : Math.max(0, Math.ceil((endAt - now) / 1000));
+
+  // Coming back to a workout picks up the rest that was running.
+  useEffect(() => {
+    if (!session || picked.current) return;
+    picked.current = true;
+    sessionId.current ??= session.id;
+    const end = session.rest ? Date.parse(session.rest.endsAt) : 0;
+    if (!session.rest || turn.current > 0 || end <= Date.now()) return;
+    alertId.current = session.rest.alertId;
+    setNow(Date.now());
+    setEndAt(end);
+    setTotalSeconds(session.rest.total);
+  }, [session]);
 
   useEffect(() => {
     if (endAt === null) return;
@@ -26,8 +44,7 @@ export function useRestTimer() {
     const tick = () => {
       const t = Date.now();
       if (t >= endAt) {
-        endAtRef.current = null;
-        notificationId.current = null;
+        alertId.current = null;
         setEndAt(null);
         success();
       } else {
@@ -45,35 +62,46 @@ export function useRestTimer() {
     };
   }, [endAt]);
 
-  const start = useCallback(async (seconds: number) => {
-    const t = Date.now();
-    const end = t + seconds * 1000;
-    endAtRef.current = end;
-    setNow(t);
+  const run = useCallback(async (end: number | null, total: number) => {
+    const mine = ++turn.current;
+    const old = alertId.current;
+    alertId.current = null;
+    setNow(Date.now());
     setEndAt(end);
-    setTotalSeconds(seconds);
-    // Logging the next set early replaces the running rest and its alert.
-    await cancelScheduledNotification(notificationId.current);
-    notificationId.current = await scheduleRestEndNotification(seconds);
+    setTotalSeconds(total);
+    const save = async (id: string | null) => {
+      if (!sessionId.current) return;
+      await supabase
+        .from('workout_sessions')
+        .update({ rest_ends_at: end === null ? null : new Date(end).toISOString(), rest_total: total, rest_alert_id: id })
+        .eq('id', sessionId.current);
+    };
+    // Saved before the alert is asked for, which can wait on a permission.
+    await save(null);
+    await cancelScheduledNotification(old).catch(() => {});
+    if (end === null) return;
+    const id = await scheduleRestEndNotification(Math.max(1, Math.ceil((end - Date.now()) / 1000))).catch(() => null);
+    if (mine !== turn.current) {
+      await cancelScheduledNotification(id).catch(() => {});
+      return;
+    }
+    alertId.current = id;
+    await save(id);
   }, []);
 
-  const extend = useCallback(async (seconds: number) => {
-    const t = Date.now();
-    const next = (endAtRef.current ?? t) + seconds * 1000;
-    endAtRef.current = next;
-    setNow(t);
-    setEndAt(next);
-    setTotalSeconds((total) => total + seconds);
-    await cancelScheduledNotification(notificationId.current);
-    notificationId.current = await scheduleRestEndNotification(Math.max(0, Math.ceil((next - t) / 1000)));
-  }, []);
-
-  const skip = useCallback(async () => {
-    endAtRef.current = null;
-    setEndAt(null);
-    await cancelScheduledNotification(notificationId.current);
-    notificationId.current = null;
-  }, []);
+  // `id` is the workout, which the first set of a day has only just made.
+  const start = useCallback(
+    (seconds: number, id: string) => {
+      sessionId.current = id;
+      return run(Date.now() + seconds * 1000, seconds);
+    },
+    [run]
+  );
+  const extend = useCallback(
+    (seconds: number) => run((endAt ?? Date.now()) + seconds * 1000, totalSeconds + seconds),
+    [run, endAt, totalSeconds]
+  );
+  const skip = useCallback(() => run(null, 0), [run]);
 
   return { secondsLeft, totalSeconds, isActive: endAt !== null, start, extend, skip };
 }

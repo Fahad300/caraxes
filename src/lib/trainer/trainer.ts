@@ -6,21 +6,25 @@ import type { Json } from '../database.types';
 import { daysBetween } from '../dates';
 import { CATALOG_EXERCISES } from '../local/catalog';
 import { uuid } from '../local/store';
+import { readDayTotals, readFoods, readKept, readLeanDays, readSupplementLogs, readSupplements, readWeights, readWorkouts } from '../logs';
 import { useProfile } from '../profile';
 import { useActiveRoutine } from '../routine';
-import type { DayBasis, DayScore } from '../score';
-import { daysAgo } from '../stats';
+import type { DayScore } from '../score';
 import { supabase } from '../supabase';
 import { formatTime, minuteOfDay } from '../time';
+import { count } from '../measures';
+import { asUnit } from '../units';
 import { localDateKey } from '../week';
 import { applyChange, checkStillThere, loadAppState, must } from './actions';
 import { changeNote, checkChanges, isNo, isYes, type ChangeSet } from './commands';
-import { basisFor, hasLogs, scoreFor, type TrainerData } from './days';
+import { daysWithLogs, plainBasis, scoreFor, type TrainerData } from './days';
 import { gemini } from './gemini';
-import { readKey, removeKey, saveKey } from './key';
+import { readKey, saveKey } from './key';
 import { chatAsk, readReview, reviewAsk, workoutAsk, type Ask, type Recording, type ReviewText } from './prompt';
 import { TrainerError } from './provider';
+import { useConsent, useFlameAllowed } from './access';
 import { reviewKey } from './reviewTime';
+import { MEDICAL_ANSWER, isMedical } from './safety';
 import { SUPPLEMENTS, checkSuggestions, type Action, type CatalogName, type Suggestion } from './suggestions';
 
 // Swap this line to change who answers.
@@ -35,43 +39,35 @@ function useLogs() {
   return useQuery({
     queryKey: ['history', 'trainer'],
     queryFn: async (): Promise<Logs> => {
-      const [sessions, sets, foods, water, sleep, weights, supplements, supplementLogs, kept] = await Promise.all([
-        supabase.from('workout_sessions').select('id, routine_day_id, day_name, logged_on'),
-        supabase
-          .from('set_logs')
-          .select('session_id, exercise_id, exercise_name, weight, reps, logged_at')
-          .order('logged_at', { ascending: true }),
-        supabase.from('food_logs').select('logged_on, label, protein_g, kcal').order('logged_at', { ascending: true }),
-        supabase.from('water_logs').select('logged_on, amount_ml'),
-        supabase.from('sleep_logs').select('logged_on, duration_minutes'),
-        supabase.from('weight_entries').select('logged_on, weight_kg').order('logged_on', { ascending: true }),
-        supabase
-          .from('supplements')
-          .select('id, name, dose, timing')
-          .eq('is_active', true)
-          .order('sort_order', { ascending: true }),
-        supabase.from('supplement_logs').select('supplement_id, taken_on'),
-        supabase.from('day_basis').select('day, basis'),
+      const [workouts, foods, totals, weights, supplements, supplementLogs, kept, leanDays] = await Promise.all([
+        readWorkouts(),
+        readFoods(),
+        readDayTotals(),
+        readWeights(),
+        readSupplements(),
+        readSupplementLogs(),
+        readKept(),
+        readLeanDays(),
       ]);
-      const failed = [sessions, sets, foods, water, sleep, weights, supplements, supplementLogs, kept].find((r) => r.error);
-      if (failed?.error) throw failed.error;
+      const days = Object.keys(totals);
       return {
-        sessions: (sessions.data ?? []).map((s) => ({ id: s.id, routineDayId: s.routine_day_id, name: s.day_name, day: s.logged_on })),
-        sets: (sets.data ?? []).map((s) => ({
-          sessionId: s.session_id,
-          exerciseId: s.exercise_id ?? s.exercise_name,
-          name: s.exercise_name,
-          weight: s.weight ?? 0,
-          reps: s.reps ?? 0,
-          loggedAt: s.logged_at,
+        sessions: workouts.sessions.map((s) => ({ id: s.id, routineDayId: s.routineDayId, name: s.name, day: s.dateKey })),
+        sets: workouts.sets.map((s) => ({
+          sessionId: s.sessionId,
+          exerciseId: s.exerciseKey,
+          name: s.exerciseName,
+          weight: s.weight,
+          reps: s.reps,
+          loggedAt: s.loggedAt,
         })),
-        foods: (foods.data ?? []).map((f) => ({ day: f.logged_on, label: f.label, proteinG: f.protein_g, kcal: f.kcal })),
-        water: (water.data ?? []).map((w) => ({ day: w.logged_on, ml: w.amount_ml })),
-        sleep: (sleep.data ?? []).map((s) => ({ day: s.logged_on, minutes: s.duration_minutes })),
-        weights: (weights.data ?? []).map((w) => ({ day: w.logged_on, kg: w.weight_kg })),
-        supplements: supplements.data ?? [],
-        supplementLogs: (supplementLogs.data ?? []).map((s) => ({ id: s.supplement_id, day: s.taken_on })),
-        kept: Object.fromEntries((kept.data ?? []).map((k) => [k.day, k.basis as unknown as DayBasis])),
+        foods,
+        water: days.map((day) => ({ day, ml: totals[day].waterMl ?? 0 })).filter((w) => w.ml > 0),
+        sleep: days.map((day) => ({ day, minutes: totals[day].sleepMinutes ?? 0 })).filter((w) => w.minutes > 0),
+        weights: weights.map((w) => ({ day: w.dateKey, kg: w.kg })),
+        supplements,
+        supplementLogs,
+        kept,
+        leanDays,
       };
     },
   });
@@ -108,6 +104,7 @@ export function useTrainerData(): { data: TrainerData | undefined; fresh: boolea
         proteinLowG: profile.protein_target_low_g,
         proteinHighG: profile.protein_target_high_g,
         waterMl: profile.water_target_ml,
+        unit: asUnit(profile.weight_unit),
       },
     };
   }, [logs.data, profile, routine.data, routine.isPending]);
@@ -120,21 +117,27 @@ async function keepBasis(data: TrainerData, day: string) {
   const { data: found, error } = await supabase.from('day_basis').select('day').eq('day', day).maybeSingle();
   if (error) throw error;
   if (found) return;
-  await supabase.from('day_basis').insert({ day, basis: basisFor(data, day) as unknown as Json });
+  await supabase.from('day_basis').insert({ day, basis: plainBasis(data, day) as unknown as Json });
 }
 
 // Closes the days that are over, so changing your plan or targets today can't
-// move last week's scores. Mounted once.
+// move an old score, badge or level. Mounted once.
 export function DayKeeper() {
   const queryClient = useQueryClient();
   const { data } = useTrainerData();
   const today = localDateKey(new Date());
   useEffect(() => {
     if (!data) return;
-    const open = Array.from({ length: 14 }, (_, i) => daysAgo(today, i + 1)).filter((d) => !data.kept[d] && hasLogs(data, d));
+    const open = daysWithLogs(data).filter((d) => d < today && !data.kept[d]);
     if (!open.length) return;
-    Promise.all(open.map((d) => keepBasis(data, d)))
-      .then(() => queryClient.invalidateQueries({ queryKey: ['history', 'trainer'] }))
+    // One write for all of them: after an upgrade that can be a year of days.
+    Promise.resolve(
+      supabase.from('day_basis').upsert(
+        open.map((day) => ({ day, basis: plainBasis(data, day) as unknown as Json })),
+        { onConflict: 'day' }
+      )
+    )
+      .then(() => queryClient.invalidateQueries({ queryKey: ['history'] }))
       .catch(() => {
         // Tried again the next time the logs change.
       });
@@ -143,12 +146,16 @@ export function DayKeeper() {
 }
 
 // --------------------------------------------------------------------- key
-export function useTrainerConnected() {
-  return useQuery({
+// Ready to answer: you are old enough, you agreed, and there is a key.
+export function useTrainerConnected(): { data: boolean | undefined; isPending: boolean } {
+  const allowed = useFlameAllowed();
+  const { given } = useConsent();
+  const key = useQuery({
     queryKey: ['trainerKey'],
     queryFn: async () => (await readKey()) !== null,
     staleTime: Infinity,
   });
+  return { data: key.data === undefined ? undefined : key.data && given && allowed, isPending: key.isPending };
 }
 
 // Tries the key with one tiny question before keeping it.
@@ -171,14 +178,6 @@ export function useConnectTrainer() {
   });
 }
 
-export function useDisconnectTrainer() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: removeKey,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trainerKey'] }),
-  });
-}
-
 // ------------------------------------------------------------------ asking
 const CATALOG: CatalogName[] = CATALOG_EXERCISES.filter(
   (e) => e.category !== 'stretching' && e.category !== 'cardio'
@@ -187,7 +186,14 @@ const CATALOG: CatalogName[] = CATALOG_EXERCISES.filter(
 async function ask(request: Ask, data: TrainerData) {
   const key = await readKey();
   if (!key) throw new TrainerError('key');
-  const raw = (await provider.ask(key, request)) as Record<string, unknown> | null;
+  let raw: Record<string, unknown> | null;
+  try {
+    raw = (await provider.ask(key, request)) as Record<string, unknown> | null;
+    count('flame:answered');
+  } catch (e) {
+    count(`flame:${e instanceof TrainerError ? e.kind : 'failed'}`);
+    throw e;
+  }
   return { raw, suggestions: checkSuggestions(raw?.suggestions, data, CATALOG, uuid) };
 }
 
@@ -341,14 +347,21 @@ export function useSendMessage() {
         return { reply, changes: null, opens };
       };
 
+      // Written by the app, and what was typed never leaves the phone.
+      const answerMedical = async (text: string, flagged = false): Promise<Answered | undefined> => {
+        if (!flagged && !isMedical(text)) return undefined;
+        await keep(text, MEDICAL_ANSWER);
+        return { reply: MEDICAL_ANSWER, changes: null, opens: null };
+      };
+
       if ('text' in question) {
-        const answered = await answerCard(question.text);
+        const answered = (await answerCard(question.text)) ?? (await answerMedical(question.text));
         if (answered) return answered;
       }
 
       const turns: Ask['turns'] = before.map((m) => ({
         role: m.role,
-        text: m.changes ? `${m.text} ${changeNote(m.changes, state.today)}` : m.text,
+        text: m.changes ? `${m.text} ${changeNote(m.changes, state.today, state.unit)}` : m.text,
       }));
       turns.push('text' in question ? { role: 'user', text: question.text } : { role: 'user', text: '', audio: question.audio });
       const { raw, suggestions } = await ask(chatAsk(data, state.today, clockNow(), turns, state), data);
@@ -360,6 +373,8 @@ export function useSendMessage() {
         const answered = await answerCard(text);
         if (answered) return answered;
       }
+      const medical = await answerMedical(text, raw?.medical === true);
+      if (medical) return medical;
 
       const found = checkChanges(raw?.changes, state, data, CATALOG, uuid);
       const changes = found?.changes.length ? found : null;

@@ -60,7 +60,8 @@ export default function JourneyScreen() {
         )}
         ListFooterComponent={
           <Text style={styles.private}>
-            Your photos stay on this phone. The Flame never sees them. Deleting the app deletes them too, so keep the originals.
+            Your photos are never uploaded, and The Flame never sees them. If your iPhone backs up to iCloud, they are in that
+            backup. Deleting the app deletes them, so keep the originals or make a backup under Your data.
           </Text>
         }
       />

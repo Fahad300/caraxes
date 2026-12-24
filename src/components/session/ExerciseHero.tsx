@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { selection } from '../../lib/haptics';
+import { localMedia } from '../../lib/mediaFiles';
 import { useMotion } from '../../lib/motion';
 import { functional, radius } from '../../lib/theme';
 
@@ -70,7 +71,7 @@ export function ExerciseHero({ images, name, playing = false, onPress }: Props) 
       {images.slice(0, 2).map((uri, i) => (
         <Image
           key={uri}
-          source={{ uri }}
+          source={{ uri: localMedia(uri) }}
           onError={() => setFailed(true)}
           style={[styles.image, i !== frame && styles.hidden]}
           accessibilityIgnoresInvertColors

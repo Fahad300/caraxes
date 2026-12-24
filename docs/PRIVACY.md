@@ -1,0 +1,31 @@
+# Caraxes privacy policy
+
+Last changed 24 December 2026. The same text is in the app, under Profile, Privacy.
+
+## In short
+
+Caraxes has no account, no server, no ads and no tracking. What you log is kept in the app on your phone. It leaves the phone only in the ways listed here.
+
+## What is kept
+
+Your name if you give one, sex, date of birth, height, goal and targets; your workouts, meals, water, sleep, supplements, body weight and waist; your photos and notes; badges; and your chat with The Flame. The app also counts how often its own features are used and lists what went wrong. You can see both under Your data. They are never sent anywhere by themselves.
+
+## The Flame, if you turn it on
+
+The Flame is Google’s Gemini, used with your own key. With each question, note or review the app sends Google your goal, target weight and date, your logs, routine, foods and saved meals, and your message or recording. Never your name, date of birth, height or photos. On Google’s free tier, Google may use what is sent to improve its products and people there may read it. It is off until you agree, only for people of 18 and over, and you can stop it in its settings at any time.
+
+## Other connections
+
+Exercise pictures and videos, and the list of AI models, are downloaded from GitHub. Like any website, GitHub sees your internet address and which file was asked for, but nothing you logged.
+
+## Backups
+
+If your iPhone backs up to iCloud or a computer, this app’s data and photos are part of that backup, under Apple’s terms. A backup you make under Your data is a plain file that anyone who has it can read, so keep it somewhere safe.
+
+## Deleting
+
+Erase data removes everything the app keeps, with its own safety copies and your key for The Flame. Deleting the app removes its data too. What was already sent to Google follows Google’s terms.
+
+## Not medical advice
+
+Caraxes is a training and food log. Its targets are estimates. Ask a doctor before you change your diet or training if you have a condition, are pregnant or take medicine.

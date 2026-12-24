@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { useAuth } from './auth';
 import type { SplitDay, SplitId } from './splits';
 import type { ActivityLevel, GoalType, Sex, TargetInputs } from './targets';
+import type { Unit } from './units';
 
 // What the user has entered so far. Inputs are kept as strings (exactly what
 // is in the fields) and parsed only when validating or saving.
@@ -12,6 +13,7 @@ export interface Draft {
   dateOfBirth: string; // YYYY-MM-DD, '' until a valid date is entered
   heightCm: string;
   goalType: GoalType | null;
+  unit: Unit; // how weights are shown and typed; they are kept in kilograms
   weightKg: string;
   targetWeightKg: string;
   targetDate: string; // YYYY-MM-DD or ''
@@ -36,6 +38,7 @@ export const EMPTY_DRAFT: Draft = {
   dateOfBirth: '',
   heightCm: '',
   goalType: null,
+  unit: 'kg',
   weightKg: '',
   targetWeightKg: '',
   targetDate: '',

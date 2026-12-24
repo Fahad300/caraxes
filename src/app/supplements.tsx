@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Button } from '../components/Button';
-import { Callout } from '../components/Callout';
 import { EmptyState } from '../components/EmptyState';
 import { ProgressBar } from '../components/ProgressBar';
 import { SectionTitle } from '../components/SectionTitle';
@@ -15,25 +14,19 @@ import {
   useRemindAfter,
   useSupplementLogs,
   useSupplements,
+  useTakeAll,
   useToggleSupplement,
 } from '../lib/data';
-import { tap } from '../lib/haptics';
-import {
-  VITAMIN_D_RETEST_WINDOW_WEEKS_HIGH,
-  VITAMIN_D_RETEST_WINDOW_WEEKS_LOW,
-  VITAMIN_D_TEST_DATE,
-} from '../lib/supplements';
+import { success, tap } from '../lib/haptics';
 import { accent, dangerText, functional, radius, spacing } from '../lib/theme';
 import { FLAME_ROOM } from '../lib/trainer/flame';
-
-const MS_PER_WEEK = 1000 * 60 * 60 * 24 * 7;
-const weeksSince = (date: string) => (Date.now() - new Date(date).getTime()) / MS_PER_WEEK;
 
 export default function SupplementsScreen() {
   const dateKey = todayKey();
   const supplements = useSupplements().data ?? [];
   const taken = useSupplementLogs(dateKey).data ?? new Set<string>();
   const toggle = useToggleSupplement();
+  const takeAll = useTakeAll();
   const addSupplement = useAddSupplement();
   const archive = useArchiveSupplement();
   const remindAfter = useRemindAfter();
@@ -45,14 +38,8 @@ export default function SupplementsScreen() {
   const [timing, setTiming] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  const left = supplements.filter((s) => !taken.has(s.id));
   const takenCount = supplements.filter((s) => taken.has(s.id)).length;
-
-  // Vitamin D retest reminder (tested deficient ~July 2026; standard correction
-  // window is 8-12 weeks). Only relevant while a vitamin D supplement is on the list.
-  const hasVitaminD = supplements.some((s) => /vitamin d|d3/i.test(s.name));
-  const weeks = weeksSince(VITAMIN_D_TEST_DATE);
-  const retestDue = hasVitaminD && weeks >= VITAMIN_D_RETEST_WINDOW_WEEKS_LOW;
-  const retestOverdue = weeks >= VITAMIN_D_RETEST_WINDOW_WEEKS_HIGH;
 
   function add() {
     if (!name.trim()) {
@@ -107,10 +94,18 @@ export default function SupplementsScreen() {
             fraction={supplements.length > 0 ? takenCount / supplements.length : 0}
             label="Supplements taken today"
           />
-          {retestDue ? (
-            <Callout icon="medical-outline">
-              {`Your vitamin D retest is ${retestOverdue ? 'overdue' : 'due'}. It has been ${weeks.toFixed(0)} weeks since your last test.`}
-            </Callout>
+          {left.length > 1 && !editing ? (
+            <Button
+              label={takenCount ? `Tick the other ${left.length}` : 'Tick all'}
+              variant="secondary"
+              loading={takeAll.isPending}
+              onPress={() =>
+                takeAll.mutate(
+                  { ids: left.map((s) => s.id), dateKey },
+                  { onSuccess: success, onError: (e) => Alert.alert("Couldn't update", e.message) }
+                )
+              }
+            />
           ) : null}
         </View>
       }

@@ -1,7 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState, type ComponentRef } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Callout } from '../components/Callout';
@@ -9,40 +21,68 @@ import { Display } from '../components/Display';
 import { ExercisePickerModal } from '../components/ExercisePickerModal';
 import { PrimaryButton } from '../components/onboarding/PrimaryButton';
 import { RestBanner } from '../components/RestBanner';
+import { SaveNotice } from '../components/SaveNotice';
 import { BigNumber } from '../components/session/BigNumber';
 import { TechniqueModal } from '../components/TechniqueModal';
 import { ExerciseHero } from '../components/session/ExerciseHero';
 import { SessionClock } from '../components/session/SessionClock';
 import { SessionSummary } from '../components/session/SessionSummary';
 import { todayKey } from '../lib/data';
-import { inlineDate } from '../lib/dates';
+import { daysBetween, inlineDate } from '../lib/dates';
+import { useExerciseSettings, useSaveExerciseSettings } from '../lib/exerciseSettings';
 import { bucketOf, exerciseMeta } from '../lib/exerciseMeta';
 import { selection, success } from '../lib/haptics';
+import { useHistory } from '../lib/history';
+import { count } from '../lib/measures';
 import { useProfile } from '../lib/profile';
 import { useActiveRoutine } from '../lib/routine';
-import { REST_EXTEND_SECONDS, accent, functional, radius, spacing } from '../lib/theme';
+import { REST_EXTEND_SECONDS, accent, dangerText, functional, radius, spacing } from '../lib/theme';
 import { useLiftTarget } from '../lib/trainer/trainer';
-import { useRestTimer } from '../lib/useRestTimer';
-import { localDateKey } from '../lib/week';
 import {
+  adviceFor,
+  doubtAbout,
+  fromKg,
+  nextStep,
+  spokenUnit,
+  stepFor,
+  toKg,
+  warmUpWeight,
+  weightText,
+} from '../lib/units';
+import { useRestTimer } from '../lib/useRestTimer';
+import { useUnit } from '../lib/useUnit';
+import {
+  WARMUP_FROM,
+  useChangeSession,
   useDaySession,
   useFinishSession,
   useLastPerformance,
   useLogSet,
-  useUndoSet,
+  useRemoveSet,
   type LoggedSetRow,
+  type WorkoutDay,
 } from '../lib/workout';
 
 const DEFAULT_REST_SECONDS = 90;
 const DEFAULT_BUDGET_MINUTES = 90;
-const WEIGHT_STEP = 2.5;
+const WARMUP_REST_SECONDS = 60;
+const AWAKE = 'workout';
+// From this text size the kg and reps boxes no longer fit side by side.
+const LARGE_TEXT = 1.3;
+// The rows are a table: past this the columns would run into each other.
+const ROW_TEXT = 1.4;
 
 interface Draft {
-  weight: number;
+  weight: number; // in your unit
+  kg?: number; // the stored weight it came from, until you change it
   reps: number;
 }
 
-const kg = (weight: number | null) => (weight ? `${weight}` : '0');
+// Something to be sure of before a set is saved.
+interface Doubt {
+  text: string;
+  yes: string;
+}
 
 // One exercise at a time: the current set's numbers are already filled in from
 // last time, so most sets are a single tap on "Log set".
@@ -51,7 +91,8 @@ export default function WorkoutSessionScreen() {
   const insets = useSafeAreaInsets();
   const routine = useActiveRoutine().data;
   const profile = useProfile().data;
-  const rest = useRestTimer();
+  const unit = useUnit();
+  const { fontScale } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const day = routine?.days.find((d) => d.id === params.dayId);
@@ -59,22 +100,35 @@ export default function WorkoutSessionScreen() {
 
   const daySession = useDaySession(params.dayId);
   const session = daySession.data;
+  const rest = useRestTimer(session);
   const logSet = useLogSet();
-  const undoSet = useUndoSet();
+  const removeSet = useRemoveSet();
+  const change = useChangeSession();
+  const { history, isPending: historyPending } = useHistory();
   const finish = useFinishSession();
 
   const [chosenIndex, setChosenIndex] = useState<number | null>(null);
   const [swapping, setSwapping] = useState(false);
   const [techniqueOpen, setTechniqueOpen] = useState(false);
   const [finished, setFinished] = useState(false);
-  // All of these last for this workout only; the routine is never changed.
-  const [swapped, setSwapped] = useState<Record<string, { exerciseId: string; name: string }>>({});
-  const [extraSets, setExtraSets] = useState<Record<string, number>>({});
   const [edits, setEdits] = useState<Record<string, Record<number, Draft>>>({});
   const [pickedSet, setPickedSet] = useState<number | null>(null);
+  const [doubt, setDoubt] = useState<Doubt | null>(null);
 
-  const exercises = planned.map((e) => (swapped[e.id] ? { ...e, ...swapped[e.id] } : e));
-  const setsOf = (exerciseId: string) => (session?.sets ?? []).filter((s) => s.exercise_id === exerciseId);
+  // The screen stays on between sets, and may sleep again once you finish.
+  useEffect(() => {
+    if (finished) return;
+    activateKeepAwakeAsync(AWAKE).catch(() => {});
+    return () => void deactivateKeepAwake(AWAKE).catch(() => {});
+  }, [finished]);
+
+  // Both are kept with the workout and last for this one only; the routine is
+  // never changed.
+  const swaps = session?.swaps ?? {};
+  const extraSets = session?.extraSets ?? {};
+  const exercises = planned.map((e) => (swaps[e.id] ? { ...e, ...swaps[e.id] } : e));
+  const allSetsOf = (exerciseId: string) => (session?.sets ?? []).filter((s) => s.exercise_id === exerciseId);
+  const setsOf = (exerciseId: string) => allSetsOf(exerciseId).filter((s) => !s.warmup);
 
   // Open on the exercise that was tapped, or pick up at the first unfinished
   // one. Decided once, so logging a set never moves you on by surprise.
@@ -88,6 +142,8 @@ export default function WorkoutSessionScreen() {
   const exercise = exercises[index];
   const last = useLastPerformance(exercise?.exerciseId, session?.id).data ?? null;
   const agreed = useLiftTarget(exercise?.exerciseId, last?.loggedAt);
+  const settings = useExerciseSettings(exercise?.exerciseId);
+  const saveSettings = useSaveExerciseSettings(exercise?.exerciseId);
 
   if (finished && session && day) {
     return <SessionSummary session={session} dayName={day.focus ?? day.name} onDone={() => router.back()} />;
@@ -107,105 +163,195 @@ export default function WorkoutSessionScreen() {
   const meta = exerciseMeta(exercise.exerciseId, exercise.name);
   const muscles = [...new Set([...meta.primaryMuscles, ...meta.secondaryMuscles].map(bucketOf))].filter((m) => m !== null);
 
-  const logged = setsOf(exercise.exerciseId).sort((a, b) => a.set_number - b.set_number);
-  const loggedByNumber = new Map(logged.map((s) => [s.set_number, s]));
+  const workoutDay: WorkoutDay = {
+    id: day.id,
+    name: day.name,
+    plannedSets: planned.reduce((sum, e) => sum + e.sets, 0),
+  };
+
+  const all = allSetsOf(exercise.exerciseId).sort((a, b) => a.set_number - b.set_number);
+  const logged = all.filter((s) => !s.warmup);
+  const loggedByNumber = new Map(all.map((s) => [s.set_number, s]));
   const highestLogged = logged.at(-1)?.set_number ?? 0;
   const setCount = Math.max(exercise.sets + (extraSets[exercise.id] ?? 0), highestLogged);
-  const setNumbers = Array.from({ length: setCount }, (_, i) => i + 1);
+  const warmupKey = `${exercise.id}:w`;
+  const highestWarmup = Math.max(0, ...all.filter((s) => s.warmup).map((s) => s.set_number - WARMUP_FROM));
+  const warmupCount = Math.max(extraSets[warmupKey] ?? 0, highestWarmup);
+  const warmupNumbers = Array.from({ length: warmupCount }, (_, i) => WARMUP_FROM + i + 1);
+  const workNumbers = Array.from({ length: setCount }, (_, i) => i + 1);
+  // Warm-ups come first, whatever their numbers.
+  const setNumbers = [...warmupNumbers, ...workNumbers];
   const openSets = setNumbers.filter((n) => !loggedByNumber.has(n));
-  const activeSet = pickedSet !== null && openSets.includes(pickedSet) ? pickedSet : openSets[0];
+  const openWork = openSets.filter((n) => n < WARMUP_FROM);
+  const activeSet = pickedSet !== null && setNumbers.includes(pickedSet) ? pickedSet : openSets[0];
+  const correcting = activeSet === undefined ? undefined : loggedByNumber.get(activeSet);
+  const nameOf = (n: number) => (n > WARMUP_FROM ? `warm-up ${n - WARMUP_FROM}` : `set ${n}`);
+
+  const isBodyweight = meta.equipment === 'body only';
+  const isDumbbell = meta.equipment === 'dumbbell';
+  const loadAs = settings.loadAs ?? 'hand';
+  const weightLabel = !isDumbbell ? unit : loadAs === 'hand' ? `${unit}, one dumbbell` : `${unit}, both dumbbells`;
+  const heaviestLast = Math.max(0, ...(last?.sets ?? []).map((s) => s.weight ?? 0));
+  const step = stepFor(unit, heaviestLast, meta.equipment, settings.stepKg);
+  const shown = (kg: number | null) => String(fromKg(kg ?? 0, unit));
 
   const lastFor = (n: number) => last?.sets.find((s) => s.setNumber === n) ?? last?.sets.at(-1);
+  const fromStored = (kg: number, reps: number): Draft => ({ weight: fromKg(kg, unit), kg, reps });
 
   // Last time's numbers, or the ones you accepted from your trainer, unless today has already gone heavier or lighter:
   // then the weight you just used carries on.
   function draftFor(n: number): Draft {
     const edit = edits[exercise.id]?.[n];
     if (edit) return edit;
+    const done = loggedByNumber.get(n);
+    if (done) return fromStored(done.weight ?? 0, done.reps ?? 0);
+    if (n > WARMUP_FROM) return { weight: warmUpWeight(draftFor(workNumbers[0]).weight, step), reps: exercise.repRangeHigh };
     const before = lastFor(n);
     const latest = logged.filter((s) => s.set_number < n).at(-1);
     const changedToday = !!latest && latest.weight !== (agreed?.weight ?? lastFor(latest.set_number)?.weight);
-    return {
-      weight: (changedToday ? latest.weight : (agreed?.weight ?? before?.weight)) ?? 0,
-      reps: agreed?.reps ?? before?.reps ?? exercise.repRangeLow,
-    };
+    return fromStored(
+      (changedToday ? latest.weight : (agreed?.weight ?? before?.weight)) ?? 0,
+      agreed?.reps ?? before?.reps ?? exercise.repRangeLow
+    );
   }
 
   function edit(n: number, patch: Partial<Draft>) {
-    setEdits((all) => ({
-      ...all,
-      [exercise.id]: { ...all[exercise.id], [n]: { ...draftFor(n), ...patch } },
+    setDoubt(null);
+    setEdits((every) => ({
+      ...every,
+      [exercise.id]: { ...every[exercise.id], [n]: { ...draftFor(n), ...patch } },
     }));
   }
 
-  // Every set reached the top of the range last time: the plan says add weight.
-  const heaviestLast = Math.max(0, ...(last?.sets ?? []).map((s) => s.weight ?? 0));
-  const readyForMore =
-    !agreed &&
-    !!last &&
-    heaviestLast > 0 &&
-    last.sets.length >= exercise.sets &&
-    last.sets.every((s) => (s.reps ?? 0) >= exercise.repRangeHigh);
-  const suggested = heaviestLast + WEIGHT_STEP;
-  const suggestionTaken = openSets.length > 0 && openSets.every((n) => draftFor(n).weight >= suggested);
+  function forgetEdit(n: number) {
+    setEdits((every) => {
+      const { [n]: _, ...others } = every[exercise.id] ?? {};
+      return { ...every, [exercise.id]: others };
+    });
+  }
 
-  function takeSuggestion() {
+  const daysSince = last ? daysBetween(last.day, todayKey()) : 0;
+  const advice = agreed
+    ? null
+    : adviceFor(last ? { sets: last.sets, daysAgo: daysSince } : null, { sets: exercise.sets, repHigh: exercise.repRangeHigh }, unit, step);
+  const adviceTaken =
+    !!advice &&
+    openWork.every((n) => (advice.kind === 'heavier' ? draftFor(n).weight >= advice.weight : draftFor(n).weight <= advice.weight));
+
+  function takeAdvice() {
+    if (!advice) return;
     selection();
-    setEdits((all) => ({
-      ...all,
+    setEdits((every) => ({
+      ...every,
       [exercise.id]: {
-        ...all[exercise.id],
-        ...Object.fromEntries(openSets.map((n) => [n, { weight: suggested, reps: exercise.repRangeLow }])),
+        ...every[exercise.id],
+        ...Object.fromEntries(
+          openWork.map((n) => [
+            n,
+            { weight: advice.weight, reps: advice.kind === 'heavier' ? exercise.repRangeLow : draftFor(n).reps },
+          ])
+        ),
       },
     }));
   }
+
+  // The first time you do a lift there is nothing to fill in.
+  const needsFirstWeight = !isBodyweight && !agreed && !daySession.isPending && last === null && logged.length === 0;
+  const isFirstWorkout = !historyPending && !history.sets.some((s) => s.sessionId !== session?.id);
 
   function goTo(next: number) {
     selection();
     Keyboard.dismiss();
     setPickedSet(null);
+    setDoubt(null);
     setChosenIndex(next);
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
 
-  function logActive() {
-    if (activeSet === undefined || !day) return;
+  function logActive(sure: boolean) {
+    if (activeSet === undefined) return;
     const draft = draftFor(activeSet);
+    const isWarmup = activeSet > WARMUP_FROM;
+    const kg = draft.kg ?? toKg(draft.weight, unit);
     if (draft.reps <= 0) {
-      Alert.alert('Add your reps', 'A set needs at least one rep.');
+      setDoubt({ text: 'Add your reps first. A set needs at least one.', yes: '' });
       return;
     }
+    if (!sure) {
+      const best = Math.max(last?.best ?? 0, ...logged.filter((s) => s.set_number !== activeSet).map((s) => s.weight ?? 0));
+      const odd = doubtAbout({ kg, reps: draft.reps }, best, unit);
+      if (kg === 0 && best === 0 && !isBodyweight && !isWarmup && logged.length === 0) {
+        setDoubt({ text: 'No weight entered yet.', yes: 'Log it without weight' });
+        return;
+      }
+      if (odd) {
+        setDoubt({ text: odd, yes: 'Yes, log it' });
+        return;
+      }
+    }
+    setDoubt(null);
     Keyboard.dismiss();
-    const isLastSet = openSets.length === 1;
+    const setNumber = activeSet;
+    const wasLogged = !!correcting;
+    const edited = !!edits[exercise.id]?.[setNumber];
     logSet.mutate(
       {
-        day: { id: day.id, name: day.name },
+        day: workoutDay,
         session,
         exerciseId: exercise.exerciseId,
         exerciseName: exercise.name,
-        setNumber: activeSet,
-        weight: draft.weight,
+        setNumber,
+        weight: kg,
         reps: draft.reps,
+        unit,
+        warmup: isWarmup,
       },
       {
-        onSuccess: () => {
+        onSuccess: (sessionId) => {
           success();
           setPickedSet(null);
-          const seconds = exercise.restSeconds ?? profile?.default_rest_seconds ?? DEFAULT_REST_SECONDS;
-          if (isLastSet) rest.skip();
-          else if (seconds > 0) rest.start(seconds);
+          forgetEdit(setNumber);
+          // A corrected set was rested from already.
+          if (wasLogged) return;
+          count(edited ? 'set:edited' : 'set:as-filled');
+          const left = exercises.reduce((sum, e) => sum + Math.max(0, e.sets - setsOf(e.exerciseId).length), 0);
+          const planned = exercise.restSeconds ?? profile?.default_rest_seconds ?? DEFAULT_REST_SECONDS;
+          const seconds = isWarmup ? Math.min(planned, WARMUP_REST_SECONDS) : planned;
+          // The way to the next exercise is rest too; only the very last set has none.
+          if (!isWarmup && left <= 1 && openWork.length <= 1) void rest.skip();
+          else if (seconds > 0) void rest.start(seconds, sessionId);
         },
         onError: (e) => Alert.alert("Couldn't save set", e.message),
       }
     );
   }
 
-  // Tapping a finished set opens it again with its numbers kept.
-  function reopen(set: LoggedSetRow) {
+  // A finished set opens again with its numbers, and stays saved until you
+  // save it anew.
+  function pick(n: number) {
     selection();
-    edit(set.set_number, { weight: set.weight ?? 0, reps: set.reps ?? 0 });
-    setPickedSet(set.set_number);
-    undoSet.mutate(set.id, { onError: (e) => Alert.alert("Couldn't change set", e.message) });
+    setDoubt(null);
+    if (activeSet !== undefined && loggedByNumber.has(activeSet)) forgetEdit(activeSet);
+    setPickedSet(n);
+  }
+
+  function stopCorrecting() {
+    if (activeSet !== undefined) forgetEdit(activeSet);
+    setDoubt(null);
+    setPickedSet(null);
+  }
+
+  function removeLogged(set: LoggedSetRow) {
+    stopCorrecting();
+    removeSet.mutate(set.id, { onError: (e) => Alert.alert("Couldn't remove set", e.message) });
+  }
+
+  function setExtra(key: string, value: number) {
+    selection();
+    change.mutate(
+      { day: workoutDay, session, extraSets: { ...extraSets, [key]: value } },
+      { onError: (e) => Alert.alert("Couldn't change your sets", e.message) }
+    );
   }
 
   function endWorkout() {
@@ -214,9 +360,12 @@ export default function WorkoutSessionScreen() {
       return;
     }
     const save = () => {
-      rest.skip();
+      void rest.skip();
       finish.mutate(session.id, {
-        onSuccess: () => setFinished(true),
+        onSuccess: () => {
+          count('workout:finished');
+          setFinished(true);
+        },
         onError: (e) => Alert.alert("Couldn't finish workout", e.message),
       });
     };
@@ -231,9 +380,11 @@ export default function WorkoutSessionScreen() {
   }
 
   const isLastExercise = index === exercises.length - 1;
-  const allLogged = openSets.length === 0;
-  const primaryLabel = !allLogged
-    ? `Log set ${activeSet}`
+  const allLogged = activeSet === undefined;
+  const primaryLabel = correcting
+    ? `Save ${nameOf(correcting.set_number)}`
+    : activeSet !== undefined
+    ? `Log ${nameOf(activeSet)}`
     : isLastExercise
       ? 'Finish workout'
       : `Next: ${exercises[index + 1].name}`;
@@ -311,7 +462,7 @@ export default function WorkoutSessionScreen() {
           <Text style={styles.target}>
             {exercise.sets} sets of {exercise.repRangeLow}-{exercise.repRangeHigh} reps
             {exercise.perSide ? ' per side' : ''}
-            {last ? `. Last trained ${inlineDate(localDateKey(new Date(last.loggedAt)), todayKey())}` : ''}
+            {last ? `. Last trained ${inlineDate(last.day, todayKey())}` : ''}
           </Text>
           {muscles.length > 0 ? (
             <View style={styles.tags}>
@@ -325,21 +476,40 @@ export default function WorkoutSessionScreen() {
         </View>
 
         {agreed && !allLogged ? (
-          <Callout icon="flame-outline">{`Filled in by The Flame: ${agreed.weight} kg for ${agreed.reps} reps.`}</Callout>
+          <Callout icon="flame-outline">{`Filled in by The Flame: ${weightText(agreed.weight, unit)} for ${agreed.reps} reps.`}</Callout>
         ) : null}
 
-        {readyForMore && !allLogged && !suggestionTaken ? (
+        {isFirstWorkout && !allLogged ? (
+          <Callout>
+            {`Your first workout. Tap the picture to see how it’s done. Set the ${unit} and reps, do the set, then tap Log. The rest timer starts by itself.`}
+          </Callout>
+        ) : null}
+
+        {needsFirstWeight && !allLogged ? (
+          <Callout icon="barbell-outline">
+            {`First time doing this one. Start with a weight you could lift ${exercise.repRangeHigh + 3} times. It’s remembered for next time.`}
+          </Callout>
+        ) : null}
+
+        {advice && openWork.length > 0 && !adviceTaken ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`You hit the top of the range last time. Use ${suggested} kilograms`}
-            onPress={takeSuggestion}
-            style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}
+            onPress={takeAdvice}
+            style={({ pressed }) => [styles.suggestion, advice.kind === 'easier' && styles.suggestionEasier, pressed && styles.pressed]}
           >
-            <Ionicons name="trending-up" size={22} color={accent.gold} />
+            <Ionicons
+              name={advice.kind === 'heavier' ? 'trending-up' : 'refresh'}
+              size={22}
+              color={advice.kind === 'heavier' ? accent.gold : functional.text}
+            />
             <Text style={styles.suggestionText}>
-              You hit {exercise.repRangeHigh} reps on every set last time. Time to go heavier.
+              {advice.kind === 'heavier'
+                ? `You hit ${exercise.repRangeHigh} reps on every set last time. Time to go heavier.`
+                : `It’s been ${advice.days} days. Start a little lighter and build back up.`}
             </Text>
-            <Text style={styles.suggestionAction}>Use {suggested} kg</Text>
+            <Text style={[styles.suggestionAction, advice.kind === 'easier' && styles.suggestionActionEasier]}>
+              Use {advice.weight} {unit}
+            </Text>
           </Pressable>
         ) : null}
 
@@ -352,29 +522,36 @@ export default function WorkoutSessionScreen() {
           </View>
 
           {setNumbers.map((n) => {
+            const isWarmup = n > WARMUP_FROM;
             const done = loggedByNumber.get(n);
-            const before = last?.sets.find((s) => s.setNumber === n);
+            const before = isWarmup ? undefined : last?.sets.find((s) => s.setNumber === n);
             const draft = draftFor(n);
             const active = n === activeSet;
+            const label = nameOf(n);
             return (
-              <View key={n} style={[styles.set, active && styles.setActive]}>
+              <View key={n} style={active && styles.setActive}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={
                     done
-                      ? `Set ${n} done, ${kg(done.weight)} kilograms, ${done.reps} reps. Double tap to change`
-                      : `Set ${n}, ${kg(draft.weight)} kilograms, ${draft.reps} reps`
+                      ? `${label} done, ${shown(done.weight)} ${spokenUnit(unit)}, ${done.reps} reps. Double tap to change`
+                      : `${label}, ${draft.weight} ${spokenUnit(unit)}, ${draft.reps} reps`
                   }
-                  disabled={active || undoSet.isPending || logSet.isPending}
-                  onPress={() => (done ? reopen(done) : setPickedSet(n))}
+                  disabled={active || logSet.isPending || removeSet.isPending}
+                  onPress={() => pick(n)}
                   style={styles.setRow}
                 >
-                  <Text style={[styles.setNumber, styles.colSet]}>{n}</Text>
-                  <Text style={[styles.lastText, styles.colLast]}>
-                    {before ? `${kg(before.weight)} × ${before.reps ?? 0}` : 'None'}
+                  <Text style={[styles.setNumber, styles.colSet, isWarmup && styles.warmup]} maxFontSizeMultiplier={ROW_TEXT}>
+                    {isWarmup ? `W${n - WARMUP_FROM}` : n}
                   </Text>
-                  <Text style={[styles.todayText, styles.colToday, !done && !active && styles.todayPending]}>
-                    {active ? 'Now' : done ? `${kg(done.weight)} × ${done.reps}` : `${kg(draft.weight)} × ${draft.reps}`}
+                  <Text style={[styles.lastText, styles.colLast]} maxFontSizeMultiplier={ROW_TEXT}>
+                    {isWarmup ? 'Warm-up' : before ? `${shown(before.weight)} × ${before.reps ?? 0}` : 'None'}
+                  </Text>
+                  <Text
+                    style={[styles.todayText, styles.colToday, !done && !active && styles.todayPending]}
+                    maxFontSizeMultiplier={ROW_TEXT}
+                  >
+                    {done ? `${shown(done.weight)} × ${done.reps}` : active ? 'Now' : `${draft.weight} × ${draft.reps}`}
                   </Text>
                   <View style={styles.colCheck}>
                     <View style={[styles.check, done && styles.checkDone]}>
@@ -384,23 +561,65 @@ export default function WorkoutSessionScreen() {
                 </Pressable>
                 {active ? (
                   <View style={styles.editor}>
-                    <BigNumber
-                      key={`kg-${exercise.id}-${n}`}
-                      label="kg"
-                      value={draft.weight}
-                      step={WEIGHT_STEP}
-                      max={500}
-                      decimals
-                      onChange={(weight) => edit(n, { weight })}
-                    />
-                    <BigNumber
-                      key={`reps-${exercise.id}-${n}`}
-                      label="reps"
-                      value={draft.reps}
-                      step={1}
-                      max={100}
-                      onChange={(reps) => edit(n, { reps })}
-                    />
+                    <View style={[styles.numbers, fontScale >= LARGE_TEXT && styles.numbersStacked]}>
+                      <BigNumber
+                        key={`weight-${exercise.id}-${n}-${unit}`}
+                        label={weightLabel}
+                        value={draft.weight}
+                        step={step}
+                        max={unit === 'lb' ? 1100 : 500}
+                        decimals
+                        stacked={fontScale >= LARGE_TEXT}
+                        onChange={(weight) => edit(n, { weight, kg: undefined })}
+                      />
+                      <BigNumber
+                        key={`reps-${exercise.id}-${n}`}
+                        label={exercise.perSide ? 'reps per side' : 'reps'}
+                        value={draft.reps}
+                        step={1}
+                        max={100}
+                        stacked={fontScale >= LARGE_TEXT}
+                        onChange={(reps) => edit(n, { reps })}
+                      />
+                    </View>
+                    <View style={styles.editorActions}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Plus and minus change the weight by ${step} ${spokenUnit(unit)}. Double tap for another step`}
+                        onPress={() => {
+                          selection();
+                          saveSettings.mutate({ step_kg: toKg(nextStep(unit, step), unit) });
+                        }}
+                        style={styles.textButton}
+                      >
+                        <Text style={styles.quietLabel}>
+                          Steps of {step} {unit}
+                        </Text>
+                      </Pressable>
+                      {isDumbbell ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`The weight is for ${loadAs === 'hand' ? 'one dumbbell' : 'both dumbbells'}. Double tap to change`}
+                          onPress={() => {
+                            selection();
+                            saveSettings.mutate({ load_as: loadAs === 'hand' ? 'total' : 'hand' });
+                          }}
+                          style={styles.textButton}
+                        >
+                          <Text style={styles.quietLabel}>{loadAs === 'hand' ? 'Per dumbbell' : 'Both together'}</Text>
+                        </Pressable>
+                      ) : null}
+                      {done ? (
+                        <>
+                          <Pressable accessibilityRole="button" onPress={stopCorrecting} style={styles.textButton}>
+                            <Text style={styles.quietLabel}>Cancel</Text>
+                          </Pressable>
+                          <Pressable accessibilityRole="button" onPress={() => removeLogged(done)} style={styles.textButton}>
+                            <Text style={styles.removeLabel}>Remove</Text>
+                          </Pressable>
+                        </>
+                      ) : null}
+                    </View>
                   </View>
                 ) : null}
               </View>
@@ -411,10 +630,8 @@ export default function WorkoutSessionScreen() {
         <View style={styles.rowActions}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
-              selection();
-              setExtraSets((all) => ({ ...all, [exercise.id]: setCount + 1 - exercise.sets }));
-            }}
+            disabled={change.isPending}
+            onPress={() => setExtra(exercise.id, setCount + 1 - exercise.sets)}
             style={styles.textButton}
           >
             <Text style={styles.textButtonLabel}>Add a set</Text>
@@ -422,10 +639,33 @@ export default function WorkoutSessionScreen() {
           {setCount > exercise.sets && setCount > highestLogged ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => setExtraSets((all) => ({ ...all, [exercise.id]: setCount - 1 - exercise.sets }))}
+              disabled={change.isPending}
+              onPress={() => setExtra(exercise.id, setCount - 1 - exercise.sets)}
               style={styles.textButton}
             >
               <Text style={styles.textButtonLabel}>Remove set {setCount}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Warm-ups don’t count towards your volume or records"
+            disabled={change.isPending}
+            onPress={() => {
+              setPickedSet(null);
+              setExtra(warmupKey, warmupCount + 1);
+            }}
+            style={styles.textButton}
+          >
+            <Text style={styles.textButtonLabel}>Add a warm-up</Text>
+          </Pressable>
+          {warmupCount > highestWarmup ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={change.isPending}
+              onPress={() => setExtra(warmupKey, warmupCount - 1)}
+              style={styles.textButton}
+            >
+              <Text style={styles.textButtonLabel}>Skip warm-up {warmupCount}</Text>
             </Pressable>
           ) : null}
           {session?.sets.length && !(isLastExercise && allLogged) ? (
@@ -437,19 +677,30 @@ export default function WorkoutSessionScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <SaveNotice />
+        {doubt ? (
+          <View style={styles.doubt} accessibilityLiveRegion="assertive">
+            <Text style={styles.doubtText}>{doubt.text}</Text>
+            {doubt.yes ? (
+              <Pressable accessibilityRole="button" onPress={() => logActive(true)} style={styles.textButton}>
+                <Text style={styles.textButtonLabel}>{doubt.yes}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
         <RestBanner
           secondsLeft={rest.secondsLeft}
           totalSeconds={rest.totalSeconds}
           isActive={rest.isActive}
-          onSkip={rest.skip}
-          onExtend={() => rest.extend(REST_EXTEND_SECONDS)}
+          onSkip={() => void rest.skip()}
+          onExtend={() => void rest.extend(REST_EXTEND_SECONDS)}
         />
         <View style={styles.footerRow}>
           <View style={styles.flex}>
             <PrimaryButton
               label={primaryLabel}
               loading={logSet.isPending || finish.isPending}
-              onPress={!allLogged ? logActive : isLastExercise ? endWorkout : () => goTo(index + 1)}
+              onPress={!allLogged ? () => logActive(false) : isLastExercise ? endWorkout : () => goTo(index + 1)}
             />
           </View>
           {!allLogged && !isLastExercise ? (
@@ -470,8 +721,18 @@ export default function WorkoutSessionScreen() {
         title="Swap for today"
         onClose={() => setSwapping(false)}
         onPick={(result) => {
-          setSwapped((all) => ({ ...all, [exercise.id]: { exerciseId: result.id, name: result.name } }));
-          setEdits((all) => ({ ...all, [exercise.id]: {} }));
+          const { [exercise.id]: _, ...others } = swaps;
+          const original = planned[index].exerciseId === result.id;
+          change.mutate(
+            {
+              day: workoutDay,
+              session,
+              swaps: original ? others : { ...others, [exercise.id]: { exerciseId: result.id, name: result.name } },
+            },
+            { onError: (e) => Alert.alert("Couldn't swap the exercise", e.message) }
+          );
+          setEdits((every) => ({ ...every, [exercise.id]: {} }));
+          setDoubt(null);
           setPickedSet(null);
           setSwapping(false);
         }}
@@ -525,6 +786,8 @@ const styles = StyleSheet.create({
     borderColor: accent.goldLine,
   },
   suggestionText: { flex: 1, color: functional.text, fontSize: 14, lineHeight: 19 },
+  suggestionEasier: { backgroundColor: functional.raised, borderColor: functional.border },
+  suggestionActionEasier: { color: accent.emberBright },
   suggestionAction: { color: accent.gold, fontSize: 15, fontWeight: '800' },
   table: {
     borderRadius: radius.xl,
@@ -535,11 +798,11 @@ const styles = StyleSheet.create({
   },
   tableHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   headCell: { color: functional.textFaint, fontSize: 13, fontWeight: '600' },
-  colSet: { width: 40 },
+  colSet: { width: 44 },
   colLast: { flex: 1 },
   colToday: { flex: 1 },
   colCheck: { width: 32, alignItems: 'flex-end' },
-  set: {},
+  warmup: { color: functional.textDim },
   setActive: { backgroundColor: accent.emberWash },
   setRow: { flexDirection: 'row', alignItems: 'center', minHeight: 50, paddingHorizontal: spacing.lg },
   setNumber: { color: functional.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
@@ -556,8 +819,15 @@ const styles = StyleSheet.create({
     borderColor: '#4A4A5C',
   },
   checkDone: { backgroundColor: accent.ember, borderColor: accent.ember },
-  editor: { flexDirection: 'row', gap: spacing.lg, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
-  rowActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  editor: { gap: spacing.xs, paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  numbers: { flexDirection: 'row', gap: spacing.lg },
+  numbersStacked: { flexDirection: 'column', gap: spacing.md },
+  editorActions: { flexDirection: 'row', flexWrap: 'wrap' },
+  quietLabel: { color: functional.textDim, fontSize: 14, fontWeight: '600' },
+  removeLabel: { color: dangerText, fontSize: 14, fontWeight: '700' },
+  doubt: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
+  doubtText: { flexShrink: 1, color: functional.text, fontSize: 15, lineHeight: 21, paddingVertical: spacing.xs },
+  rowActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.xs },
   textButton: { minHeight: 44, paddingHorizontal: spacing.sm, justifyContent: 'center' },
   textButtonLabel: { color: accent.emberBright, fontSize: 15, fontWeight: '700' },
   finishEarly: { marginLeft: 'auto' },

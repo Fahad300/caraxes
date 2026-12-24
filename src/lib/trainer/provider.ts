@@ -9,7 +9,7 @@ export interface TrainerProvider {
   ask: (key: string, ask: Ask, options?: { light?: boolean }) => Promise<unknown>;
 }
 
-export type TroubleKind = 'key' | 'region' | 'quota' | 'no-quota' | 'busy' | 'offline' | 'slow' | 'blocked' | 'unclear' | 'unheard';
+export type TroubleKind = 'key' | 'region' | 'quota' | 'no-quota' | 'busy' | 'gone' | 'offline' | 'slow' | 'blocked' | 'unclear' | 'unheard';
 
 const MESSAGES: Record<TroubleKind, string> = {
   key: 'Google didn’t accept your key. Check it, or paste a new one.',
@@ -17,6 +17,7 @@ const MESSAGES: Record<TroubleKind, string> = {
   quota: 'You’ve used up today’s free questions. They reset at midnight Pacific time.',
   'no-quota': 'Google accepted the key, but this account has no free use. Try a key from another Google account.',
   busy: 'The Flame is busy right now. Try again in a minute.',
+  gone: 'Google no longer offers the AI models this version of the app knows. Update Caraxes, or try again tomorrow.',
   offline: 'No connection. The Flame needs the internet.',
   slow: 'That took too long. Try again.',
   blocked: 'The Flame couldn’t answer that one. Try asking it another way.',

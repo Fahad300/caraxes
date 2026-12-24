@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  currentStreak, estimatedOneRepMax, levelFor, longestRun, mondayKey, muscleLoad,
-  personalRecords, strengthTrend, totalXp, weeklyVolume,
+  currentStreak, estimatedOneRepMax, levelFor, longestRun, longestStreak, mondayKey, muscleLoad,
+  personalRecords, strengthTrend, totalXp, weeklyVolume, workoutXp,
 } from '../src/lib/stats.ts';
 
 const TODAY = '2026-12-22'; // a Tuesday
@@ -12,7 +12,7 @@ const set = (dateKey, weight, reps, extra = {}) => ({
   exerciseKey: 'bench', exerciseName: 'Bench press', muscle: 'Chest', sessionId: dateKey,
   dateKey, loggedAt: `${dateKey}T10:00:00Z`, weight, reps, ...extra,
 });
-const history = (patch) => ({ sets: [], proteinByDay: {}, waterByDay: {}, weights: [], sleepDays: [], sleepMinutesByDay: {}, supplementDays: [], ...patch });
+const history = (patch) => ({ sets: [], proteinByDay: {}, waterByDay: {}, weights: [], sleepDays: [], sleepMinutesByDay: {}, supplementDays: [], sessions: [], targetsByDay: {}, ...patch });
 
 test('weeks start on Monday, across month and year ends', () => {
   assert.equal(mondayKey(TODAY), '2026-12-21');
@@ -59,7 +59,8 @@ test('muscle load is the last seven days including today', () => {
 test('today extends a streak but does not break it', () => {
   assert.equal(currentStreak(new Set(['2026-12-20', '2026-12-21']), TODAY), 2);
   assert.equal(currentStreak(new Set(['2026-12-20', '2026-12-21', TODAY]), TODAY), 3);
-  assert.equal(currentStreak(new Set(['2026-12-20']), TODAY), 0);
+  assert.equal(currentStreak(new Set(['2026-12-20']), TODAY), 1); // one missed day is forgiven
+  assert.equal(currentStreak(new Set(['2026-12-19']), TODAY), 0); // two in a row are not
   assert.equal(longestRun(['2026-12-31', '2027-01-01', '2026-12-28']), 2);
 });
 
@@ -70,11 +71,37 @@ test('levels cost 300, then 400, then 500', () => {
   assert.deepEqual(levelFor(750), { level: 3, rank: 'Hatchling', into: 50, needed: 500 });
 });
 
-test('XP counts sets and days that reached a target', () => {
+const session = (patch) => ({ id: 's', dateKey: TODAY, routineDayId: 'd', name: 'Push', ended: true, sets: 0, plannedSets: 15, fixedXp: null, ...patch });
+
+test('one missed day in seven is forgiven, a second one ends the streak', () => {
+  const all = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 8).padStart(2, '0')}`); // 8th to 21st
+  const without = (...missed) => new Set(all.filter((d) => !missed.includes(Number(d.slice(-2)))));
+  assert.equal(currentStreak(without(18), TODAY), 13);
+  assert.equal(currentStreak(without(18, 11), TODAY), 12);
+  assert.equal(currentStreak(without(18, 15), TODAY), 5);
+  assert.equal(longestStreak(without(18, 15)), 9);
+});
+
+test('finishing the plan is what pays: extra sets earn nothing, old workouts keep theirs', () => {
+  assert.equal(workoutXp(session({ sets: 15 })), 200);
+  assert.equal(workoutXp(session({ sets: 40 })), 200);
+  assert.equal(workoutXp(session({ sets: 4 })), 80);
+  assert.equal(workoutXp(session({ sets: 0 })), 0);
+  assert.equal(workoutXp(session({ sets: 3, plannedSets: null })), 200);
+  assert.equal(workoutXp(session({ sets: 22, fixedXp: 220 })), 220);
+});
+
+test('a new target changes nothing about days already kept', () => {
+  const h = history({ proteinByDay: { '2026-12-20': 150, [TODAY]: 150 }, targetsByDay: { '2026-12-20': { proteinG: 150, waterMl: 3000 } } });
+  assert.equal(totalXp(h, { proteinG: 150, waterMl: 3000 }), 50);
+  assert.equal(totalXp(h, { proteinG: 180, waterMl: 3000 }), 25); // only the day still going
+});
+
+test('XP counts workouts and days that reached a target', () => {
   const h = history({
-    sets: [set(TODAY, 50, 10), set(TODAY, 50, 10)],
+    sessions: [session({ sets: 15 })],
     proteinByDay: { '2026-12-21': 170, [TODAY]: 100 }, waterByDay: { [TODAY]: 3300 },
     weights: [{ dateKey: TODAY, kg: 94 }], sleepDays: [TODAY],
   });
-  assert.equal(totalXp(h, { proteinG: 170, waterMl: 3300 }), 20 + 25 + 15 + 5 + 10);
+  assert.equal(totalXp(h, { proteinG: 170, waterMl: 3300 }), 200 + 25 + 15 + 5 + 10);
 });

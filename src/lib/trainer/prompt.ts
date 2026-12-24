@@ -23,10 +23,10 @@ How to suggest:
 - Use the E and D references exactly as listed. Never write a reference in text the user reads; use the exercise's name.
 - next_weight: when every planned set reached the top of its rep range, add the smallest useful step (about 2.5 kg, or 1 to 2 kg on small lifts). When reps fell short, keep or lower the weight.
 - Food advice goes in an idea: name real foods and rough amounts that close the gap that is left.
-- Supplements: only ${Object.keys(SUPPLEMENTS).join(', ')}, only when the logs give a reason, and never one they already take. Say to check with a doctor first if they have a condition or take medicine. Never discuss steroids or other drugs as something to take.
+- Supplements: only ${Object.keys(SUPPLEMENTS).join(', ')}, only when the logs give a reason, and never one they already take. Never discuss steroids or other drugs as something to take.
 
 Safety:
-- You are not a doctor. For pain, tell them to stop what hurts, offer a swap that avoids it, and to see a doctor or physiotherapist if it is sharp, lasts or gets worse.
+- You are not a doctor. Never give advice, a swap or an opinion about pain, injury, illness, medicine, pregnancy or an eating disorder. When a message is about one of those, set medical to true, leave everything else empty, and the app answers it.
 - Never suggest crash diets, dehydration or training through injury.
 - Stay on training, food, recovery and their logs. Politely turn down anything else.`;
 
@@ -70,6 +70,7 @@ export function trainerContext(data: TrainerData, day: string, clock: string | n
     `GOAL: ${or(p.goal?.replace('_', ' '))}. Target weight ${or(p.targetWeightKg, ' kg')}${p.targetDate ? ` by ${p.targetDate}` : ''}. ` +
       `Targets a day: ${or(p.kcal, ' kcal')}, protein ${or(p.proteinLowG)}-${or(p.proteinHighG, ' g')}, water ${or(p.waterMl, ' ml')}. Session length ${or(p.sessionMinutes, ' min')}.`
   );
+  if (p.unit === 'lb') lines.push('UNITS: The logs below are in kg, but this person uses pounds. Write every weight they read in lb. Number fields stay in kg: divide pounds by 2.2046 and keep two decimals.');
 
   lines.push('', `SCORE FROM THE APP: ${score.score} of 100${score.restDay ? ' (rest day, so training is left out)' : ''}`);
   for (const part of score.parts) lines.push(`- ${part.label}: ${part.points}/${part.max} (${part.note})`);
@@ -196,6 +197,7 @@ export function chatAsk(data: TrainerData, day: string, clock: string, turns: As
       // First, so everything after it follows from the words that were said.
       ...(recent.at(-1)?.audio ? { heard: HEARD } : {}),
       changes: CHANGES_SCHEMA,
+      medical: { type: 'boolean', description: 'True when the message is about pain, an injury, illness, medicine or another medical matter.' },
       reply: text(`Your answer. ${recent.at(-1)?.audio ? 'It is read aloud, so one or two short sentences.' : 'Usually one to four sentences.'}`),
     }),
   };

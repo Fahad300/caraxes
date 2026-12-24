@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from './auth';
 import { cleanLog, type MealSlot } from './meals';
+import { daysAgo } from './stats';
 import { supabase } from './supabase';
 import { localDateKey } from './week';
 
@@ -159,6 +160,20 @@ export function useToggleSupplement() {
   });
 }
 
+// Everything that is left, in one tap; untick what you skipped.
+export function useTakeAll() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { ids: string[]; dateKey: string }) => {
+      const { error } = await supabase
+        .from('supplement_logs')
+        .upsert(input.ids.map((id) => ({ supplement_id: id, taken_on: input.dateKey })), { onConflict: 'supplement_id,taken_on' });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['supplementLogs'] }),
+  });
+}
+
 export function useAddSupplement() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -244,13 +259,45 @@ export function invalidateWeight(queryClient: ReturnType<typeof useQueryClient>)
 }
 
 // ----------------------------------------------------------------- workout
-export async function createSession(input: { dayName: string; routineDayId: string | null }) {
+// How long after your last set a workout from before midnight is still the one
+// you are doing.
+const STILL_GOING_MS = 4 * 60 * 60_000;
+
+// The workout new sets of a routine day go into: today's latest, or one begun
+// yesterday that is still going, which stays on the day it began.
+export async function sessionFor(dayId: string, now = new Date()): Promise<string | null> {
+  const today = localDateKey(now);
+  const { data, error } = await supabase
+    .from('workout_sessions')
+    .select('id, logged_on, started_at, ended_at')
+    .eq('routine_day_id', dayId)
+    .gte('logged_on', daysAgo(today, 1))
+    .lte('logged_on', today)
+    .order('started_at', { ascending: false });
+  if (error) throw error;
+  const todays = data.find((s) => s.logged_on === today);
+  if (todays) return todays.id;
+  const latest = data[0];
+  if (!latest) return null;
+  const { data: sets, error: setsError } = await supabase
+    .from('set_logs')
+    .select('logged_at')
+    .eq('session_id', latest.id)
+    .order('logged_at', { ascending: false })
+    .limit(1);
+  if (setsError) throw setsError;
+  const active = Math.max(...[latest.started_at, latest.ended_at, sets[0]?.logged_at].map((at) => (at ? Date.parse(at) : 0)));
+  return now.getTime() - active < STILL_GOING_MS ? latest.id : null;
+}
+
+export async function createSession(input: { dayName: string; routineDayId: string | null; plannedSets?: number | null }) {
   const { data, error } = await supabase
     .from('workout_sessions')
     .insert({
       day_name: input.dayName,
       routine_day_id: input.routineDayId,
       logged_on: todayKey(),
+      planned_sets: input.plannedSets ?? null,
     })
     .select('id, started_at')
     .single();
@@ -258,31 +305,32 @@ export async function createSession(input: { dayName: string; routineDayId: stri
   return data;
 }
 
-export async function insertSetLog(input: {
+export interface SetInput {
   sessionId: string;
-  exerciseId: string | null;
+  exerciseId: string;
   exerciseName: string;
   setNumber: number;
-  weight: number;
+  weight: number; // kg
   reps: number;
-}) {
-  const { data, error } = await supabase
-    .from('set_logs')
-    .insert({
+  unit?: string; // what it was typed in
+  warmup?: boolean;
+}
+
+// One record per workout, exercise and set number: saving a set again changes
+// it, and a second tap can't store it twice.
+export async function saveSetLog(input: SetInput) {
+  const { error } = await supabase.from('set_logs').upsert(
+    {
       session_id: input.sessionId,
       exercise_id: input.exerciseId,
       exercise_name: input.exerciseName,
       set_number: input.setNumber,
       weight: input.weight,
       reps: input.reps,
-    })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id;
-}
-
-export async function deleteSetLog(id: string) {
-  const { error } = await supabase.from('set_logs').delete().eq('id', id);
+      ...(input.unit ? { unit: input.unit } : {}),
+      ...(input.warmup === undefined ? {} : { warmup: input.warmup }),
+    },
+    { onConflict: 'session_id,exercise_id,set_number' }
+  );
   if (error) throw error;
 }

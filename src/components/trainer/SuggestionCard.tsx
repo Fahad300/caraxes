@@ -5,6 +5,7 @@ import { success } from '../../lib/haptics';
 import { describe, type Action, type Suggestion } from '../../lib/trainer/suggestions';
 import { supplementCaution, useAnswerSuggestion, type SuggestionHome } from '../../lib/trainer/trainer';
 import { accent, functional, radius, spacing } from '../../lib/theme';
+import { useUnit } from '../../lib/useUnit';
 import { Button } from '../Button';
 
 const ICON: Record<Action['type'], keyof typeof Ionicons.glyphMap> = {
@@ -22,11 +23,12 @@ const ICON: Record<Action['type'], keyof typeof Ionicons.glyphMap> = {
 // until you accept it.
 export function SuggestionCard({ suggestion, home }: { suggestion: Suggestion; home: SuggestionHome }) {
   const answer = useAnswerSuggestion(home);
+  const unit = useUnit();
   const { action, reason, status } = suggestion;
   if (status === 'dismissed') return null;
 
   const idea = action.type === 'idea';
-  const { title, detail } = describe(action);
+  const { title, detail } = describe(action, unit);
   const caution = supplementCaution(suggestion);
 
   function respond(accept: boolean) {

@@ -6,10 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { success } from '../../lib/haptics';
 import { useHistory } from '../../lib/history';
 import { useMotion } from '../../lib/motion';
-import { useProfile } from '../../lib/profile';
-import { XP, levelFor, personalRecords, totalXp, volumeOf } from '../../lib/stats';
+import { levelFor, personalRecords, totalXp, volumeOf, workoutXp } from '../../lib/stats';
 import { accent, functional, radius, spacing } from '../../lib/theme';
 import { formatDuration } from '../../lib/time';
+import { loadText, weightText } from '../../lib/units';
+import { useTargets } from '../../lib/useBadges';
+import { useUnit } from '../../lib/useUnit';
 import type { DaySession } from '../../lib/workout';
 import { Display } from '../Display';
 import { EmberGlow } from '../EmberGlow';
@@ -28,7 +30,8 @@ interface Props {
 export function SessionSummary({ session, dayName, onDone }: Props) {
   const insets = useSafeAreaInsets();
   const { history } = useHistory();
-  const profile = useProfile().data;
+  const targets = useTargets();
+  const unit = useUnit();
   const { reduced } = useMotion();
   const [arrive] = useState(() => new Animated.Value(0));
 
@@ -53,11 +56,11 @@ export function SessionSummary({ session, dayName, onDone }: Props) {
     0,
     Math.floor((Date.parse(session.endedAt ?? session.startedAt) - Date.parse(session.startedAt)) / 1000)
   );
-  const volume = volumeOf(session.sets.map((s) => ({ weight: s.weight ?? 0, reps: s.reps ?? 0 })));
-  const gained = session.sets.length * XP.set;
-  const level = levelFor(
-    totalXp(history, { proteinG: profile?.protein_target_low_g ?? null, waterMl: profile?.water_target_ml ?? null })
-  );
+  const sets = session.sets.filter((s) => !s.warmup);
+  const volume = volumeOf(sets.map((s) => ({ weight: s.weight ?? 0, reps: s.reps ?? 0 })));
+  const entry = history.sessions.find((s) => s.id === session.id);
+  const gained = entry ? workoutXp(entry) : 0;
+  const level = levelFor(totalXp(history, targets));
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -86,8 +89,8 @@ export function SessionSummary({ session, dayName, onDone }: Props) {
         </Animated.View>
 
         <View style={styles.stats}>
-          <Stat value={String(session.sets.length)} label={session.sets.length === 1 ? 'set' : 'sets'} />
-          <Stat value={Math.round(volume).toLocaleString()} label="kg lifted" />
+          <Stat value={String(sets.length)} label={sets.length === 1 ? 'set' : 'sets'} />
+          <Stat value={loadText(volume, unit).split(' ')[0]} label={`${unit} lifted`} />
           <Stat value={formatDuration(seconds)} label="time" />
         </View>
 
@@ -104,7 +107,7 @@ export function SessionSummary({ session, dayName, onDone }: Props) {
                 <Text style={styles.recordName} numberOfLines={1}>
                   {r.exerciseName}
                 </Text>
-                <Text style={styles.recordValue}>{r.weight > 0 ? `${r.weight} kg × ${r.reps}` : `${r.reps} reps`}</Text>
+                <Text style={styles.recordValue}>{r.weight > 0 ? `${weightText(r.weight, unit)} × ${r.reps}` : `${r.reps} reps`}</Text>
               </View>
             ))}
           </View>

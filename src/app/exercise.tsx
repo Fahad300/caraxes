@@ -16,6 +16,8 @@ import { useActiveRoutine } from '../lib/routine';
 import { personalRecords, strengthTrend } from '../lib/stats';
 import { accent, functional, spacing } from '../lib/theme';
 import { FLAME_ROOM } from '../lib/trainer/flame';
+import { loadText, weightText } from '../lib/units';
+import { useUnit } from '../lib/useUnit';
 
 // One movement: how to do it, and how you've been doing at it.
 export default function ExerciseScreen() {
@@ -23,6 +25,7 @@ export default function ExerciseScreen() {
   const insets = useSafeAreaInsets();
   const meta = exerciseMeta(id, name);
   const { history } = useHistory();
+  const unit = useUnit();
   const routine = useActiveRoutine().data;
 
   const record = useMemo(
@@ -58,7 +61,7 @@ export default function ExerciseScreen() {
             <Text style={styles.recordDate}>{friendlyDate(record.dateKey, todayKey())}</Text>
           </View>
           <Text style={styles.recordValue}>
-            {record.weight > 0 ? `${record.weight} kg × ${record.reps}` : `${record.reps} reps`}
+            {record.weight > 0 ? `${weightText(record.weight, unit)} × ${record.reps}` : `${record.reps} reps`}
           </Text>
         </Panel>
       ) : null}
@@ -68,7 +71,7 @@ export default function ExerciseScreen() {
           <Text style={styles.label}>Estimated one-rep max</Text>
           <LineChart
             points={trend}
-            format={(v) => `${Math.round(v)} kg`}
+            format={(v) => loadText(v, unit)}
             description={`Estimated one-rep max for ${name}`}
           />
         </Panel>

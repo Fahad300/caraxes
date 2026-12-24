@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { selection } from '../../lib/haptics';
+import { localMedia } from '../../lib/mediaFiles';
 import { useMotion } from '../../lib/motion';
 import { functional, radius, spacing } from '../../lib/theme';
 import { ExerciseHero } from './ExerciseHero';
@@ -25,8 +26,10 @@ export function ExerciseClip({ clip, images, name }: Props) {
 function Loop({ uri, images, name }: { uri: string; images: string[]; name: string }) {
   const { reduced } = useMotion();
   const [started, setStarted] = useState(false);
-  // Kept on the phone once watched, so it plays again without a signal.
-  const player = useVideoPlayer({ uri, useCaching: true }, (p) => {
+  // Your plan's clips are on the phone already. The rest are kept once watched,
+  // so they play again without a signal.
+  const source = localMedia(uri);
+  const player = useVideoPlayer({ uri: source, useCaching: source === uri }, (p) => {
     p.loop = true;
     p.muted = true;
     p.audioMixingMode = 'mixWithOthers'; // never stops your music
@@ -58,7 +61,7 @@ function Loop({ uri, images, name }: { uri: string; images: string[]; name: stri
       >
         {/* Shown until the first frame is ready. */}
         {!started && images[0] ? (
-          <Image source={{ uri: images[0] }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <Image source={{ uri: localMedia(images[0]) }} style={styles.fill} resizeMode="cover" accessibilityIgnoresInvertColors />
         ) : null}
         <VideoView
           player={player}

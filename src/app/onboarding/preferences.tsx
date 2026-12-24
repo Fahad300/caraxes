@@ -41,6 +41,7 @@ function toPayload(draft: Draft) {
     water_target_ml: parseNumber(draft.waterMl),
     week_start: draft.weekStart,
     default_rest_seconds: draft.restSeconds,
+    weight_unit: draft.unit,
   };
 }
 

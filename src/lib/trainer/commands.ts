@@ -8,6 +8,7 @@ import { SLOT_LABEL, asSlot, slotAt, type FoodLog, type MealSlot } from '../meal
 import { PLAN_KINDS, type PlanChange, type PlanItem, type PlanKind } from '../plan';
 import { daysAgo } from '../stats';
 import { DAY_MINUTES, formatTime } from '../time';
+import { bodyKg, fromKg, snapKg, weightText, type Unit } from '../units';
 import { weekdayOf, type TrainerData } from './days';
 import { LIMITS, checkAction, describe, references, type Action, type CatalogName } from './suggestions';
 
@@ -35,6 +36,7 @@ export interface AppState {
   sets: { id: string; exerciseId: string | null; name: string; weight: number; reps: number }[]; // today's
   review: { remind: boolean; minute: number | null };
   targetWeightKg: number | null;
+  unit?: Unit; // what you read and type weights in; everything here is in kg
 }
 
 export type Change =
@@ -310,6 +312,7 @@ function foodChange(raw: any, state: AppState): Change {
 
 function check(raw: any, state: AppState, data: TrainerData, catalog: CatalogName[]): Change {
   const { today } = state;
+  const unit = state.unit ?? 'kg';
   switch (raw.type) {
     case 'log_food':
       return foodChange(raw, state);
@@ -355,8 +358,9 @@ function check(raw: any, state: AppState, data: TrainerData, catalog: CatalogNam
       if (!between(kg, 30, 300)) return no('That body weight didn’t look right.');
       const day = dayOf(raw, today);
       const from = state.weights.find((w) => w.day === day)?.kg ?? null;
-      if (from === round1(kg)) return no(`Your weight is already logged as ${from} kg.`);
-      return { type: 'weight', day, kg: round1(kg), from };
+      const to = bodyKg(fromKg(kg, unit), unit);
+      if (from === to) return no(`Your weight is already logged as ${weightText(to, unit)}.`);
+      return { type: 'weight', day, kg: to, from };
     }
 
     case 'remove_weight': {
@@ -515,7 +519,7 @@ function check(raw: any, state: AppState, data: TrainerData, catalog: CatalogNam
       if (dayOf(raw, today) !== today) return no('I can only log sets for today.');
       const [weight, reps, count] = [num(raw.weightKg), num(raw.reps), num(raw.sets) ?? 1];
       if (!between(weight, 0, 500) || !between(reps, 1, 100) || !between(count, 1, 10)) return no(`I need the weight and reps for ${at.entry.name}.`);
-      return { type: 'sets', dayId: at.day.id, dayName: at.day.name, exerciseId: at.entry.exerciseId, name: at.entry.name, weight: Math.round(weight * 4) / 4, reps: Math.round(reps), count: Math.round(count) };
+      return { type: 'sets', dayId: at.day.id, dayName: at.day.name, exerciseId: at.entry.exerciseId, name: at.entry.name, weight: snapKg(weight, unit, 0.25), reps: Math.round(reps), count: Math.round(count) };
     }
 
     case 'remove_set': {
@@ -548,8 +552,9 @@ function check(raw: any, state: AppState, data: TrainerData, catalog: CatalogNam
       const value = num(raw.value);
       if (raw.target === 'weight') {
         if (!between(value, 30, 300)) return no('That target weight didn’t look right.');
-        if (round1(value) === state.targetWeightKg) return no('That is already your target weight.');
-        return { type: 'goalWeight', from: state.targetWeightKg, kg: round1(value) };
+        const kg = bodyKg(fromKg(value, unit), unit);
+        if (kg === state.targetWeightKg) return no('That is already your target weight.');
+        return { type: 'goalWeight', from: state.targetWeightKg, kg };
       }
       const target = raw.target as keyof typeof LIMITS;
       const limit = Object.hasOwn(LIMITS, target) ? LIMITS[target] : null;
@@ -603,7 +608,7 @@ export function checkChanges(raw: unknown, state: AppState, data: TrainerData, c
 
 // ------------------------------------------------------------------- words
 const litres = (ml: number) => (ml >= 1000 ? `${Number((ml / 1000).toFixed(2))} L` : `${ml} ml`);
-const lift = (weight: number, reps: number) => `${weight > 0 ? `${weight} kg` : 'Bodyweight'} for ${reps} ${reps === 1 ? 'rep' : 'reps'}`;
+const lift = (weight: number, reps: number, unit: Unit) => `${weight > 0 ? weightText(weight, unit) : 'Bodyweight'} for ${reps} ${reps === 1 ? 'rep' : 'reps'}`;
 const daysLong = (days: number[] | null) => {
   if (!days) return 'Every day';
   const names = days.map((d) => (days.length > 2 ? WEEKDAYS : WEEKDAYS_LONG)[d - 1]);
@@ -613,7 +618,7 @@ const daysLong = (days: number[] | null) => {
 export type ChangeLook = 'add' | 'change' | 'remove' | 'done' | 'go';
 
 // What the card says about one change.
-export function describeChange(change: Change, today: string): { title: string; detail: string; look: ChangeLook } {
+export function describeChange(change: Change, today: string, unit: Unit = 'kg'): { title: string; detail: string; look: ChangeLook } {
   const on = (day: string) => (day === today ? '' : `, ${inlineDate(day, today)}`);
   const say = (look: ChangeLook, title: string, ...parts: (string | false | null)[]) => ({ look, title, detail: parts.filter(Boolean).join(', ') });
   switch (change.type) {
@@ -635,9 +640,9 @@ export function describeChange(change: Change, today: string): { title: string; 
     case 'waterRemove':
       return say('remove', 'Remove water', litres(change.ml) + on(change.day));
     case 'weight':
-      return say('add', 'Body weight', `${change.kg} kg${change.from === null ? '' : ` instead of ${change.from} kg`}${on(change.day)}`);
+      return say('add', 'Body weight', `${weightText(change.kg, unit)}${change.from === null ? '' : ` instead of ${weightText(change.from, unit)}`}${on(change.day)}`);
     case 'weightRemove':
-      return say('remove', 'Remove body weight', `${change.kg} kg${on(change.day)}`);
+      return say('remove', 'Remove body weight', `${weightText(change.kg, unit)}${on(change.day)}`);
     case 'sleep': {
       const asleep = (change.wake - change.bed + DAY_MINUTES) % DAY_MINUTES;
       return say(
@@ -697,9 +702,9 @@ export function describeChange(change: Change, today: string): { title: string; 
     case 'review':
       return say('change', 'Evening review reminder', change.remind ? 'On' : 'Off', change.remind && change.minute !== null && formatTime(change.minute));
     case 'sets':
-      return say('add', change.name, change.count > 1 && `${change.count} sets`, lift(change.weight, change.reps));
+      return say('add', change.name, change.count > 1 && `${change.count} sets`, lift(change.weight, change.reps, unit));
     case 'setRemove':
-      return say('remove', `Remove a set of ${change.name}`, lift(change.weight, change.reps));
+      return say('remove', `Remove a set of ${change.name}`, lift(change.weight, change.reps, unit));
     case 'finish':
       return say('done', 'Finish your workout');
     case 'start':
@@ -707,18 +712,18 @@ export function describeChange(change: Change, today: string): { title: string; 
     case 'moveWorkout':
       return say('change', change.dayName, `Moves to ${WEEKDAYS_LONG[change.weekday - 1]}`, change.other && `${change.other.name} moves to ${change.from ? WEEKDAYS_LONG[change.from - 1] : 'no fixed day'}`);
     case 'goalWeight':
-      return say('change', 'Target weight', `${change.kg} kg${change.from === null ? '' : ` instead of ${change.from} kg`}`);
+      return say('change', 'Target weight', `${weightText(change.kg, unit)}${change.from === null ? '' : ` instead of ${weightText(change.from, unit)}`}`);
     case 'routine': {
-      const { title, detail } = describe(change.action);
+      const { title, detail } = describe(change.action, unit);
       return say(change.action.type === 'remove' ? 'remove' : change.action.type === 'add' ? 'add' : 'change', title, detail);
     }
   }
 }
 
 // What the AI is told became of a card, so "make it three" makes sense later.
-export function changeNote(set: ChangeSet, today: string): string {
+export function changeNote(set: ChangeSet, today: string, unit: Unit = 'kg'): string {
   const what = set.changes.map((c) => {
-    const { title, detail } = describeChange(c, today);
+    const { title, detail } = describeChange(c, today, unit);
     return detail ? `${title}: ${detail}` : title;
   });
   const became = { open: 'not confirmed yet', accepted: 'confirmed and saved', dismissed: 'not saved' }[set.status];
@@ -744,9 +749,9 @@ export const startsOnly = (set: ChangeSet) => set.changes.every((c) => c.type ==
 const READ_OUT = 4;
 
 // The card, read aloud, for when you spoke instead of typed.
-export function spokenChanges(set: ChangeSet, today: string): string {
+export function spokenChanges(set: ChangeSet, today: string, unit: Unit = 'kg'): string {
   const said = set.changes.slice(0, READ_OUT).map((c) => {
-    const { title, detail } = describeChange(c, today);
+    const { title, detail } = describeChange(c, today, unit);
     // Calories and protein are on the card; aloud they only get in the way.
     return c.type === 'food' ? `${title}, ${SLOT_LABEL[c.slot]}, ${c.amount.replace(/ \(.*\)$/, '').replace(/ x 1 /, ' ').replace(/ x /, ' times ')}` : [title, detail].filter(Boolean).join(', ');
   });

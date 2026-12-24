@@ -16,6 +16,105 @@ export type Database = {
   };
   public: {
     Tables: {
+      app_counts: {
+        Row: {
+          day: string;
+          id: string;
+          name: string;
+          times: number;
+          total: number;
+          user_id: string;
+        };
+        Insert: {
+          day: string;
+          id?: string;
+          name: string;
+          times?: number;
+          total?: number;
+          user_id?: string;
+        };
+        Update: {
+          day?: string;
+          id?: string;
+          name?: string;
+          times?: number;
+          total?: number;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      app_errors: {
+        Row: {
+          at: string;
+          id: string;
+          message: string;
+          place: string;
+          user_id: string;
+        };
+        Insert: {
+          at?: string;
+          id?: string;
+          message: string;
+          place?: string;
+          user_id?: string;
+        };
+        Update: {
+          at?: string;
+          id?: string;
+          message?: string;
+          place?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      badge_awards: {
+        Row: {
+          badge_id: string;
+          created_at: string;
+          earned_on: string;
+          id: string;
+          user_id: string;
+        };
+        Insert: {
+          badge_id: string;
+          created_at?: string;
+          earned_on: string;
+          id?: string;
+          user_id?: string;
+        };
+        Update: {
+          badge_id?: string;
+          created_at?: string;
+          earned_on?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      exercise_settings: {
+        Row: {
+          exercise_id: string;
+          id: string;
+          load_as: string | null;
+          step_kg: number | null;
+          user_id: string;
+        };
+        Insert: {
+          exercise_id: string;
+          id?: string;
+          load_as?: string | null;
+          step_kg?: number | null;
+          user_id?: string;
+        };
+        Update: {
+          exercise_id?: string;
+          id?: string;
+          load_as?: string | null;
+          step_kg?: number | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       exercises: {
         Row: {
           category: string | null;
@@ -181,6 +280,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      lean_days: {
+        Row: {
+          created_at: string;
+          day: string;
+          id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          day: string;
+          id?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       meal_template_items: {
         Row: {
           carbs_g: number | null;
@@ -264,76 +384,88 @@ export type Database = {
       };
       profiles: {
         Row: {
+          activity_level: string | null;
+          ai_auto: boolean;
+          ai_consent_at: string | null;
+          calorie_target: number | null;
           created_at: string;
+          date_of_birth: string | null;
+          default_rest_seconds: number;
           display_name: string | null;
+          goal_type: string | null;
+          height_cm: number | null;
           id: string;
+          old_rewards: boolean;
+          onboarded_at: string | null;
+          photo: string | null;
           protein_target_high_g: number;
           protein_target_low_g: number;
-          seeded_at: string | null;
-          water_target_ml: number;
-          sex: string | null;
-          date_of_birth: string | null;
-          height_cm: number | null;
-          goal_type: string | null;
-          target_weight_kg: number | null;
-          target_date: string | null;
-          activity_level: string | null;
-          session_minutes: number;
-          calorie_target: number | null;
-          week_start: number;
-          default_rest_seconds: number;
-          onboarded_at: string | null;
-          review_remind: boolean;
           review_minute: number | null;
-          photo: string | null;
+          review_remind: boolean;
+          seeded_at: string | null;
+          session_minutes: number;
+          sex: string | null;
+          target_date: string | null;
+          target_weight_kg: number | null;
+          water_target_ml: number;
+          week_start: number;
+          weight_unit: string;
         };
         Insert: {
+          activity_level?: string | null;
+          ai_auto?: boolean;
+          ai_consent_at?: string | null;
+          calorie_target?: number | null;
           created_at?: string;
+          date_of_birth?: string | null;
+          default_rest_seconds?: number;
           display_name?: string | null;
+          goal_type?: string | null;
+          height_cm?: number | null;
           id: string;
+          old_rewards?: boolean;
+          onboarded_at?: string | null;
+          photo?: string | null;
           protein_target_high_g?: number;
           protein_target_low_g?: number;
-          seeded_at?: string | null;
-          water_target_ml?: number;
-          sex?: string | null;
-          date_of_birth?: string | null;
-          height_cm?: number | null;
-          goal_type?: string | null;
-          target_weight_kg?: number | null;
-          target_date?: string | null;
-          activity_level?: string | null;
-          session_minutes?: number;
-          calorie_target?: number | null;
-          week_start?: number;
-          default_rest_seconds?: number;
-          onboarded_at?: string | null;
-          review_remind?: boolean;
           review_minute?: number | null;
-          photo?: string | null;
+          review_remind?: boolean;
+          seeded_at?: string | null;
+          session_minutes?: number;
+          sex?: string | null;
+          target_date?: string | null;
+          target_weight_kg?: number | null;
+          water_target_ml?: number;
+          week_start?: number;
+          weight_unit?: string;
         };
         Update: {
+          activity_level?: string | null;
+          ai_auto?: boolean;
+          ai_consent_at?: string | null;
+          calorie_target?: number | null;
           created_at?: string;
+          date_of_birth?: string | null;
+          default_rest_seconds?: number;
           display_name?: string | null;
+          goal_type?: string | null;
+          height_cm?: number | null;
           id?: string;
+          old_rewards?: boolean;
+          onboarded_at?: string | null;
+          photo?: string | null;
           protein_target_high_g?: number;
           protein_target_low_g?: number;
-          seeded_at?: string | null;
-          water_target_ml?: number;
-          sex?: string | null;
-          date_of_birth?: string | null;
-          height_cm?: number | null;
-          goal_type?: string | null;
-          target_weight_kg?: number | null;
-          target_date?: string | null;
-          activity_level?: string | null;
-          session_minutes?: number;
-          calorie_target?: number | null;
-          week_start?: number;
-          default_rest_seconds?: number;
-          onboarded_at?: string | null;
-          review_remind?: boolean;
           review_minute?: number | null;
-          photo?: string | null;
+          review_remind?: boolean;
+          seeded_at?: string | null;
+          session_minutes?: number;
+          sex?: string | null;
+          target_date?: string | null;
+          target_weight_kg?: number | null;
+          water_target_ml?: number;
+          week_start?: number;
+          weight_unit?: string;
         };
         Relationships: [];
       };
@@ -468,7 +600,9 @@ export type Database = {
           reps: number | null;
           session_id: string;
           set_number: number;
+          unit: string;
           user_id: string;
+          warmup: boolean;
           weight: number | null;
         };
         Insert: {
@@ -479,7 +613,9 @@ export type Database = {
           reps?: number | null;
           session_id: string;
           set_number: number;
+          unit?: string;
           user_id?: string;
+          warmup?: boolean;
           weight?: number | null;
         };
         Update: {
@@ -490,7 +626,9 @@ export type Database = {
           reps?: number | null;
           session_id?: string;
           set_number?: number;
+          unit?: string;
           user_id?: string;
+          warmup?: boolean;
           weight?: number | null;
         };
         Relationships: [
@@ -900,29 +1038,50 @@ export type Database = {
         Row: {
           day_name: string;
           ended_at: string | null;
+          extra_sets: Json;
           id: string;
           logged_on: string;
+          planned_sets: number | null;
+          rest_alert_id: string | null;
+          rest_ends_at: string | null;
+          rest_total: number | null;
           routine_day_id: string | null;
           started_at: string;
+          swaps: Json;
           user_id: string;
+          xp_fixed: number | null;
         };
         Insert: {
           day_name: string;
           ended_at?: string | null;
+          extra_sets?: Json;
           id?: string;
           logged_on: string;
+          planned_sets?: number | null;
+          rest_alert_id?: string | null;
+          rest_ends_at?: string | null;
+          rest_total?: number | null;
           routine_day_id?: string | null;
           started_at?: string;
+          swaps?: Json;
           user_id?: string;
+          xp_fixed?: number | null;
         };
         Update: {
           day_name?: string;
           ended_at?: string | null;
+          extra_sets?: Json;
           id?: string;
           logged_on?: string;
+          planned_sets?: number | null;
+          rest_alert_id?: string | null;
+          rest_ends_at?: string | null;
+          rest_total?: number | null;
           routine_day_id?: string | null;
           started_at?: string;
+          swaps?: Json;
           user_id?: string;
+          xp_fixed?: number | null;
         };
         Relationships: [
           {
@@ -939,6 +1098,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      day_totals: { Args: never; Returns: Json };
       delete_my_account: { Args: never; Returns: undefined };
       complete_onboarding: {
         Args: { p: Json; seed: Json; weight_date: string; weight_kg: number };

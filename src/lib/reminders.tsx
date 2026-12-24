@@ -5,8 +5,9 @@ import { useEffect, useMemo } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
 import { asSlot, slotOfItem, type MealSlot } from './meals';
+import { count } from './measures';
 import { ensureNotificationPermission } from './notifications';
-import { REMINDER_PREFIX, upcomingReminders, type PlanItem, type PlanKind, type Reminder } from './plan';
+import { REMINDER_PREFIX, comeBackReminder, upcomingReminders, type PlanItem, type PlanKind, type Reminder } from './plan';
 import { useReviewReminder } from './trainer/reviewTime';
 import { useNow, usePlan } from './usePlan';
 
@@ -45,7 +46,14 @@ function sync(reminders: Reminder[]) {
         await Notifications.scheduleNotificationAsync({
           identifier: r.id,
           content: { title: r.title, body: r.body, data: { kind: r.kind, day: r.day, slot: r.slot }, sound: true },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
+          trigger: r.weekly
+            ? {
+                type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+                weekday: r.at.getDay() + 1, // 1 = Sunday
+                hour: r.at.getHours(),
+                minute: r.at.getMinutes(),
+              }
+            : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
         });
       }
     })
@@ -98,7 +106,7 @@ function NativeReminders({ active }: { active: boolean }) {
 
   // A new list whenever the plan changes or a new day needs adding at the end.
   const reminders = useMemo(
-    () => (active && plan && review !== undefined && today ? upcomingReminders(plan, new Date(), { review }) : active ? null : []),
+    () => (active && plan && review !== undefined && today ? [...upcomingReminders(plan, new Date(), { review }), comeBackReminder(new Date())] : active ? null : []),
     [active, plan, review, today]
   );
   useEffect(() => {
@@ -111,7 +119,9 @@ function NativeReminders({ active }: { active: boolean }) {
     const data = response.notification.request.content.data;
     const kind = data?.kind as Reminder['kind'];
     Notifications.clearLastNotificationResponse();
-    if (kind === 'review') router.push({ pathname: '/trainer', params: { day: String(data?.day ?? '') } });
+    count(`reminder:${kind}`);
+    if (kind === 'comeback') router.push('/');
+    else if (kind === 'review') router.push({ pathname: '/trainer', params: { day: String(data?.day ?? '') } });
     else if (kind === 'meal') {
       const slot = asSlot(data?.slot);
       router.push(slot ? mealHref(slot) : '/meals');

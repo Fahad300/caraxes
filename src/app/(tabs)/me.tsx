@@ -19,8 +19,9 @@ import { useHistory } from '../../lib/history';
 import { useProfile } from '../../lib/profile';
 import { setSetupOpen } from '../../lib/setup';
 import { badgeProgress, isEarned } from '../../lib/badges';
-import { currentStreak, levelFor, loggedDays, muscleLoad, totalXp } from '../../lib/stats';
+import { currentStreak, levelFor, streakDays, muscleLoad, totalXp } from '../../lib/stats';
 import { accent, functional, spacing } from '../../lib/theme';
+import { useFlameAllowed } from '../../lib/trainer/access';
 import { FLAME_ROOM_TABS } from '../../lib/trainer/flame';
 import { useBadges, useTargets } from '../../lib/useBadges';
 
@@ -32,6 +33,8 @@ const LINKS: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () 
   { label: 'Go through setup again', icon: 'refresh-outline', onPress: () => setSetupOpen(true) },
   { label: 'Supplements', icon: 'medkit-outline', onPress: open('/supplements') },
   { label: 'Before bed', icon: 'bed-outline', onPress: open('/bedtime') },
+  { label: 'Your data and backup', icon: 'download-outline', onPress: open('/your-data') },
+  { label: 'Privacy', icon: 'lock-closed-outline', onPress: open('/privacy') },
   { label: 'Erase data', icon: 'trash-outline', onPress: open('/delete-account') },
 ];
 
@@ -43,8 +46,9 @@ export default function MeTab() {
   const today = todayKey();
 
   const targets = useTargets();
+  const allowed = useFlameAllowed();
   const level = useMemo(() => levelFor(totalXp(history, targets)), [history, targets]);
-  const streak = useMemo(() => currentStreak(loggedDays(history), today), [history, today]);
+  const streak = useMemo(() => currentStreak(streakDays(history, targets), today), [history, targets, today]);
   const load = useMemo(() => muscleLoad(history.sets, today), [history.sets, today]);
   const allBadges = useBadges();
   const earned = allBadges.filter(isEarned);
@@ -117,7 +121,7 @@ export default function MeTab() {
         </Panel>
 
         <Panel style={styles.links}>
-          {LINKS.map((l, i) => (
+          {LINKS.filter((l) => allowed || l.icon !== 'flame-outline').map((l, i) => (
             <Pressable
               key={l.label}
               accessibilityRole="button"

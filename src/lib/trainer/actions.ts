@@ -2,7 +2,7 @@
 // would, and reads the app's state the changes are checked against.
 import { asSlot, cleanLog, slotOfLog } from '../meals';
 import { BUILT_IN, changeFoodLog, fetchOwnFoods, fetchSavedMeals } from '../foods';
-import { createSession, insertSetLog } from '../data';
+import { createSession, saveSetLog, sessionFor } from '../data';
 import type { BedtimeItem } from '../bedtime';
 import { eveningOf, type PlanChange, type PlanItem } from '../plan';
 import { computeSleep } from '../sleep';
@@ -10,6 +10,7 @@ import { daysAgo } from '../stats';
 import { supabase } from '../supabase';
 import { minuteOfDay } from '../time';
 import { localDateKey } from '../week';
+import { asUnit } from '../units';
 import { DAYS_SHOWN, type AppState, type Change } from './commands';
 
 const LOG_COLUMNS = 'id, label, logged_on, logged_at, meal_slot, quantity_g, protein_g, carbs_g, fat_g, kcal, food_id';
@@ -49,16 +50,21 @@ export async function loadAppState(now = new Date()): Promise<AppState> {
       supabase.from('plan_changes').select('item_id, day, minute, status').gte('day', today),
       supabase
         .from('workout_sessions')
-        .select('id, routine_day_id, ended_at, started_at')
-        .eq('logged_on', today)
+        .select('id, routine_day_id, ended_at, started_at, logged_on')
+        .gte('logged_on', daysAgo(today, 1))
         .order('started_at', { ascending: false }),
-      supabase.from('profiles').select('review_remind, review_minute, target_weight_kg').maybeSingle(),
+      supabase.from('profiles').select('review_remind, review_minute, target_weight_kg, weight_unit').maybeSingle(),
     ]);
   const failed = [food, water, weights, sleep, supplements, taken, bedtime, bedtimeLogs, plan, planChanges, workouts, profile].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
 
+  // Today's, and one from before midnight that is still going.
+  const current = [];
+  for (const w of workouts.data ?? []) {
+    if (w.logged_on === today || (w.routine_day_id && (await sessionFor(w.routine_day_id, now)) === w.id)) current.push(w);
+  }
   const sets = await Promise.all(
-    (workouts.data ?? []).map((w) =>
+    current.map((w) =>
       supabase
         .from('set_logs')
         .select('id, exercise_id, exercise_name, weight, reps')
@@ -91,13 +97,14 @@ export async function loadAppState(now = new Date()): Promise<AppState> {
     bedtimeLogs: bedtimeLogs.data ?? [],
     plan: (plan.data ?? []) as PlanItem[],
     planChanges: (planChanges.data ?? []) as PlanChange[],
-    workout: (workouts.data ?? []).map((w) => ({ id: w.id, routineDayId: w.routine_day_id, ended: !!w.ended_at })),
+    workout: current.map((w) => ({ id: w.id, routineDayId: w.routine_day_id, ended: !!w.ended_at })),
     sets: sets.flatMap((s) =>
       (s.data ?? []).map((x) => ({ id: x.id, exerciseId: x.exercise_id, name: x.exercise_name, weight: x.weight ?? 0, reps: x.reps ?? 0 }))
     ),
     // Profiles saved before the trainer existed have neither setting.
     review: { remind: profile.data?.review_remind ?? true, minute: profile.data?.review_minute ?? null },
     targetWeightKg: profile.data?.target_weight_kg ?? null,
+    unit: asUnit(profile.data?.weight_unit),
   };
 }
 
@@ -159,21 +166,20 @@ async function changeProfile(patch: { review_remind?: boolean; review_minute?: n
   return must(supabase.from('profiles').update(patch).eq('id', await userId()));
 }
 
-async function logSets(c: Extract<Change, { type: 'sets' }>, today: string) {
-  const { data: session, error } = await supabase
-    .from('workout_sessions')
-    .select('id')
-    .eq('routine_day_id', c.dayId)
-    .eq('logged_on', today)
-    .order('started_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+async function logSets(c: Extract<Change, { type: 'sets' }>) {
+  const { data: lifts, error } = await supabase.from('routine_day_exercises').select('target_sets').eq('day_id', c.dayId);
   if (error) throw new Error(error.message);
-  const sessionId = session?.id ?? (await createSession({ dayName: c.dayName, routineDayId: c.dayId })).id;
-  const { data: before } = await supabase.from('set_logs').select('set_number').eq('session_id', sessionId).eq('exercise_id', c.exerciseId);
-  const last = Math.max(0, ...(before ?? []).map((s) => s.set_number));
+  const plannedSets = lifts.reduce((sum, l) => sum + l.target_sets, 0);
+  const sessionId =
+    (await sessionFor(c.dayId)) ?? (await createSession({ dayName: c.dayName, routineDayId: c.dayId, plannedSets })).id;
+  const { data: before } = await supabase
+    .from('set_logs')
+    .select('set_number, warmup')
+    .eq('session_id', sessionId)
+    .eq('exercise_id', c.exerciseId);
+  const last = Math.max(0, ...(before ?? []).filter((s) => !s.warmup).map((s) => s.set_number));
   for (let i = 1; i <= c.count; i += 1) {
-    await insertSetLog({ sessionId, exerciseId: c.exerciseId, exerciseName: c.name, setNumber: last + i, weight: c.weight, reps: c.reps });
+    await saveSetLog({ sessionId, exerciseId: c.exerciseId, exerciseName: c.name, setNumber: last + i, weight: c.weight, reps: c.reps });
   }
 }
 
@@ -285,7 +291,7 @@ export async function applyChange(c: Exclude<Change, { type: 'routine' }>, today
     case 'review':
       return changeProfile({ review_remind: c.remind, review_minute: c.minute });
     case 'sets':
-      return logSets(c, today);
+      return logSets(c);
     case 'setRemove':
       return must(supabase.from('set_logs').delete().eq('id', c.id));
     case 'finish':

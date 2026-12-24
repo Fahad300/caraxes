@@ -16,7 +16,7 @@ import { success, tap } from '../lib/haptics';
 import { eveningOf } from '../lib/plan';
 import { accent, dangerText, functional, radius, spacing } from '../lib/theme';
 import { FLAME_ROOM } from '../lib/trainer/flame';
-import { useAddBedtimeItem, useBedtime, useBedtimeDays, useRemoveBedtimeItem, useTickBedtime } from '../lib/useBedtime';
+import { useAddBedtimeItem, useBedtime, useBedtimeDays, useFinishBedtime, useRemoveBedtimeItem, useTickBedtime } from '../lib/useBedtime';
 import { useNow } from '../lib/usePlan';
 
 const showError = (e: Error) => Alert.alert("Couldn't save", e.message);
@@ -29,13 +29,27 @@ export default function BedtimeScreen() {
   const taken = useSupplementLogsSince(day).data;
   const tick = useTickBedtime();
   const toggleSupplement = useToggleSupplement();
+  const finish = useFinishBedtime();
   const [editing, setEditing] = useState(false);
 
   if (!bedtime || !supplements || !taken) return <View style={styles.screen} />;
   const { items, logs } = bedtime;
   const tonight = bedtimeItemsOn(items, weekday);
   const ticked = (item: BedtimeItem) => isTicked(item, day, { logs, supplements, taken });
-  const done = tonight.filter(ticked).length;
+  const left = tonight.filter((item) => !ticked(item));
+  const done = tonight.length - left.length;
+
+  function finishList() {
+    const ofSupplements = left.filter((i) => supplementOf(i, supplements ?? []));
+    finish.mutate(
+      {
+        day,
+        items: left.filter((i) => !ofSupplements.includes(i)).map((i) => i.id),
+        supplements: ofSupplements.map((i) => i.supplement_id as string),
+      },
+      { onSuccess: success, onError: showError }
+    );
+  }
 
   function toggle(item: BedtimeItem) {
     const was = ticked(item);
@@ -114,6 +128,9 @@ export default function BedtimeScreen() {
               </View>
             );
           })}
+          {left.length > 1 ? (
+            <Button label={done ? `Finish the other ${left.length}` : 'Finish the list'} variant="secondary" loading={finish.isPending} onPress={finishList} />
+          ) : null}
           <Pressable accessibilityRole="button" onPress={() => setEditing(true)} style={styles.edit}>
             <Text style={styles.editText}>Edit list</Text>
           </Pressable>

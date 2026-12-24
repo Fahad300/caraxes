@@ -6,6 +6,8 @@ import { daysBetween } from '../../lib/dates';
 import { defaultPair, signed, timeSpan } from '../../lib/journey';
 import { useJourney } from '../../lib/useJourney';
 import { accent, functional, spacing } from '../../lib/theme';
+import { fromKg } from '../../lib/units';
+import { useUnit } from '../../lib/useUnit';
 import { Panel } from '../Panel';
 import { SectionTitle } from '../SectionTitle';
 import { Photo } from './Photo';
@@ -13,14 +15,15 @@ import { Photo } from './Photo';
 // The way into your journey from Profile: the first and latest photo.
 export function JourneyCard() {
   const { entries } = useJourney();
+  const unit = useUnit();
   const pair = defaultPair(entries);
   const single = entries.find((e) => e.photos.length > 0);
   const photos = pair ? [pair.before.photos[0], pair.after.photos[0]] : single ? [single.photos[0]] : [];
 
   let line = 'Add a photo with your weight and waist, from today or from months ago.';
   if (pair) {
-    const kg = pair.before.kg !== null && pair.after.kg !== null ? `${signed(pair.after.kg - pair.before.kg, 'kg')} in ` : '';
-    line = `${kg}${timeSpan(daysBetween(pair.before.day, pair.after.day))}`;
+    const weight = pair.before.kg !== null && pair.after.kg !== null ? `${signed(fromKg(pair.after.kg - pair.before.kg, unit), unit)} in ` : '';
+    line = `${weight}${timeSpan(daysBetween(pair.before.day, pair.after.day))}`;
   } else if (entries.length > 0) {
     line = 'Add another photo to see the two side by side.';
   }

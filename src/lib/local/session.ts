@@ -4,7 +4,7 @@
 // without touching callers.
 import type { Session } from '@supabase/supabase-js';
 
-import { LOCAL_USER_ID } from './store';
+import { LOCAL_USER_ID } from './schema';
 
 export { LOCAL_USER_ID };
 

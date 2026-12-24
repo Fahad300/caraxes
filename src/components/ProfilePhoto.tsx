@@ -40,7 +40,7 @@ export function ProfilePhoto() {
   function choose() {
     // The web preview has no alert with choices.
     if (Platform.OS === 'web') return pick('library')();
-    Alert.alert('Profile photo', 'It stays on this phone.', [
+    Alert.alert('Profile photo', 'It is never uploaded.', [
       { text: 'Choose from library', onPress: pick('library') },
       { text: 'Take a photo', onPress: pick('camera') },
       ...(photo ? [{ text: 'Remove photo', style: 'destructive' as const, onPress: attempt(() => save(null)) }] : []),

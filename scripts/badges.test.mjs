@@ -11,7 +11,7 @@ registerHooks({
 const { BADGE_GROUPS, badges, earnedOn, isEarned } = await import('../src/lib/badges.ts');
 
 const TARGETS = { proteinG: 170, waterMl: 3300, weightKg: 85 };
-const EMPTY = { sets: [], proteinByDay: {}, waterByDay: {}, weights: [], sleepDays: [], sleepMinutesByDay: {}, supplementDays: [] };
+const EMPTY = { sets: [], proteinByDay: {}, waterByDay: {}, weights: [], sleepDays: [], sleepMinutesByDay: {}, supplementDays: [], sessions: [], targetsByDay: {} };
 const earned = (patch) => new Set(badges({ ...EMPTY, ...patch }, TARGETS).filter(isEarned).map((b) => b.id));
 const day = (n) => new Date(Date.UTC(2026, 8, 7 + n)).toISOString().slice(0, 10); // day 0 is a Monday
 const days = (count) => Array.from({ length: count }, (_, i) => day(i));

@@ -18,6 +18,8 @@ import { useHistory } from '../../lib/history';
 import { daysAgo, personalRecords, strengthTrend, weeklyVolume } from '../../lib/stats';
 import { accent, functional, spacing } from '../../lib/theme';
 import { FLAME_ROOM_TABS } from '../../lib/trainer/flame';
+import { bodyWeight, loadText, weightText } from '../../lib/units';
+import { useUnit } from '../../lib/useUnit';
 import { useWeekProgress } from '../../lib/useWeekProgress';
 
 const RANGES = [
@@ -36,6 +38,7 @@ export default function ProgressTab() {
   const { history, isPending } = useHistory();
   const today = todayKey();
   const week = useWeekProgress();
+  const unit = useUnit();
   const [range, setRange] = useState<(typeof RANGES)[number]>(RANGES[1]);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const [allRecords, setAllRecords] = useState(false);
@@ -113,7 +116,7 @@ export default function ProgressTab() {
         <>
           {lift ? (
             <Panel style={styles.card}>
-              <SectionTitle right={<Change value={gain} unit="kg" upIsGood />}>Strength</SectionTitle>
+              <SectionTitle right={<Change kg={gain} upIsGood />}>Strength</SectionTitle>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -128,7 +131,7 @@ export default function ProgressTab() {
                 <LineChart
                   key={`${lift.key}-${range.label}`}
                   points={strength}
-                  format={(v) => `${Math.round(v)} kg`}
+                  format={(v) => loadText(v, unit)}
                   description={`Estimated one-rep max for ${lift.name}`}
                 />
               ) : (
@@ -145,17 +148,17 @@ export default function ProgressTab() {
           {history.sets.length > 0 ? (
             <Panel style={styles.card}>
               <SectionTitle>Weight lifted per week</SectionTitle>
-              <WeekBars key={range.label} points={volume} format={(v) => `${Math.round(v).toLocaleString()} kg`} />
+              <WeekBars key={range.label} points={volume} format={(v) => loadText(v, unit)} />
             </Panel>
           ) : null}
 
           <Panel style={styles.card}>
-            <SectionTitle right={<Change value={weightChange} unit="kg" />}>Body weight</SectionTitle>
+            <SectionTitle right={<Change kg={weightChange} />}>Body weight</SectionTitle>
             {weights.length > 0 ? (
               <LineChart
                 key={range.label}
                 points={weights}
-                format={(v) => `${v.toFixed(1)} kg`}
+                format={(v) => `${bodyWeight(v, unit)} ${unit}`}
                 description="Body weight"
                 height={120}
               />
@@ -187,7 +190,7 @@ export default function ProgressTab() {
                       <Text style={styles.recordDate}>{friendlyDate(r.dateKey, today)}</Text>
                     </View>
                     <Text style={styles.recordValue}>
-                      {r.weight > 0 ? `${r.weight} kg × ${r.reps}` : `${r.reps} reps`}
+                      {r.weight > 0 ? `${weightText(r.weight, unit)} × ${r.reps}` : `${r.reps} reps`}
                     </Text>
                   </Pressable>
                 ))}
@@ -207,18 +210,20 @@ export default function ProgressTab() {
 
 // Change across the visible period. Losing body weight isn't good or bad by
 // itself, so only strength gains get the accent.
-function Change({ value, unit, upIsGood }: { value: number | null; unit: string; upIsGood?: boolean }) {
-  if (value === null || Math.abs(value) < 0.05) return null;
-  const up = value > 0;
+function Change({ kg, upIsGood }: { kg: number | null; upIsGood?: boolean }) {
+  const unit = useUnit();
+  if (kg === null || Math.abs(kg) < 0.05) return null;
+  const up = kg > 0;
+  const amount = `${bodyWeight(Math.abs(kg), unit)} ${unit}`;
   return (
-    <View style={styles.change} accessible accessibilityLabel={`${up ? 'Up' : 'Down'} ${Math.abs(value).toFixed(1)} ${unit}`}>
+    <View style={styles.change} accessible accessibilityLabel={`${up ? 'Up' : 'Down'} ${amount}`}>
       <Ionicons
         name={up ? 'arrow-up' : 'arrow-down'}
         size={15}
         color={up && upIsGood ? accent.emberBright : functional.textDim}
       />
       <Text style={styles.changeText}>
-        {Math.abs(value).toFixed(1)} {unit}
+        {amount}
       </Text>
     </View>
   );

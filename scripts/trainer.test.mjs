@@ -167,6 +167,8 @@ async function withReplies(replies, run) {
   const real = globalThis.fetch;
   const sent = [];
   globalThis.fetch = async (url, init) => {
+    // The list of models isn't there; the built-in names are used.
+    if (url.endsWith('flame-models.json')) return reply(404, {});
     sent.push({ url, init });
     const next = replies.shift();
     if (next instanceof Error) throw next;
@@ -218,6 +220,23 @@ test('used-up models are skipped, and running out everywhere is explained', asyn
   assert.equal(out.result.error.kind, 'quota');
   const none = await withReplies([1, 2, 3].map(() => limited('Quota exceeded, limit: 0, model: x', day)), run);
   assert.equal(none.result.error.kind, 'no-quota');
+});
+
+test('a retired model is passed over, and only all of them gone says so', async () => {
+  const askFresh = async (replies) => {
+    const later = Date.now() + 60 * 60_000; // past any resting from the tests above
+    const now = Date.now;
+    Date.now = () => later;
+    try {
+      return await withReplies(replies, run);
+    } finally {
+      Date.now = now;
+    }
+  };
+  const next = await askFresh([reply(404, {}), said('{"note":"Newer"}')]);
+  assert.equal(next.result.value.note, 'Newer');
+  const gone = await askFresh(Array.from({ length: 6 }, () => reply(404, {})));
+  assert.equal(gone.result.error.kind, 'gone');
 });
 
 test('the review asks for the week on Sundays', () => {

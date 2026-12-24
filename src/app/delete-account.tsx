@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -16,6 +17,7 @@ const WILL_DELETE = [
   'Your meals, water and supplement logs',
   'Any custom exercises and foods you created',
   'The Flame’s reviews and chat, and your AI key',
+  'The copies the app keeps in case data gets damaged',
 ];
 
 // Deliberately a separate screen with a typed confirmation, not an alert:
@@ -42,8 +44,8 @@ export default function DeleteAccountScreen() {
           Erase all data?
         </Text>
         <Text style={styles.body}>
-          This permanently deletes everything stored on this device for this app. It can&apos;t be undone and
-          there is no backup to recover it from.
+          This permanently deletes everything stored on this device for this app. It can&apos;t be undone.
+          Backup files you saved elsewhere stay where they are.
         </Text>
 
         <View style={styles.box}>
@@ -54,6 +56,8 @@ export default function DeleteAccountScreen() {
             </Text>
           ))}
         </View>
+
+        <Button label="Make a backup first" variant="secondary" onPress={() => router.push('/your-data')} />
 
         <TextField
           label={`Type ${CONFIRM_WORD} to confirm`}

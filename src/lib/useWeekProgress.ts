@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
+import { readWorkouts } from './logs';
 import { useActiveRoutine } from './routine';
-import { supabase } from './supabase';
 import { currentWeek, weekBounds, type WeekDay } from './week';
 
 export interface DayProgress extends WeekDay {
@@ -40,18 +40,11 @@ export function useWeekProgress() {
   const query = useQuery({
     queryKey: ['weekProgress', start, end],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('workout_sessions')
-        .select('routine_day_id, set_logs(count)')
-        .gte('logged_on', start)
-        .lte('logged_on', end)
-        .not('routine_day_id', 'is', null);
-      if (error) throw error;
-
+      const { sessions } = await readWorkouts();
       const counts: Record<string, number> = {};
-      for (const row of data) {
-        if (!row.routine_day_id) continue;
-        counts[row.routine_day_id] = (counts[row.routine_day_id] ?? 0) + (row.set_logs[0]?.count ?? 0);
+      for (const s of sessions) {
+        if (!s.routineDayId || s.dateKey < start || s.dateKey > end) continue;
+        counts[s.routineDayId] = (counts[s.routineDayId] ?? 0) + s.sets;
       }
       return counts;
     },

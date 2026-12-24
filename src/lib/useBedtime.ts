@@ -51,3 +51,25 @@ export const useBedtimeDays = () =>
 
 export const useRemoveBedtimeItem = () =>
   useBedtimeMutation((id: string) => supabase.from('bedtime_items').delete().eq('id', id));
+
+// Everything left on tonight's list, supplements included, in one go.
+export function useFinishBedtime() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ day, items, supplements }: { day: string; items: string[]; supplements: string[] }) => {
+      const [own, taken] = await Promise.all([
+        supabase.from('bedtime_logs').upsert(items.map((id) => ({ item_id: id, day })), { onConflict: 'item_id,day' }),
+        supabase
+          .from('supplement_logs')
+          .upsert(supplements.map((id) => ({ supplement_id: id, taken_on: day })), { onConflict: 'supplement_id,taken_on' }),
+      ]);
+      const error = own.error ?? taken.error;
+      if (error) throw error;
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['bedtime'] }),
+        queryClient.invalidateQueries({ queryKey: ['supplementLogs'] }),
+      ]),
+  });
+}

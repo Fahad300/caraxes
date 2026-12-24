@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
 
-import { badges, earnedOn } from './badges';
+import { badges, earnedOn, isEarned, withAwards } from './badges';
 import { useHistory } from './history';
 import { useProfile } from './profile';
 import type { Targets } from './stats';
+import { supabase } from './supabase';
 
 // Your targets in the form the reward rules read them.
 export function useTargets(): Targets {
@@ -14,15 +16,56 @@ export function useTargets(): Targets {
   return useMemo(() => ({ proteinG, waterMl, weightKg }), [proteinG, waterMl, weightKg]);
 }
 
+const AWARDS = ['badgeAwards'];
+
+function useAwards() {
+  return useQuery({
+    queryKey: AWARDS,
+    queryFn: async (): Promise<Record<string, string>> => {
+      const { data, error } = await supabase.from('badge_awards').select('badge_id, earned_on');
+      if (error) throw error;
+      return Object.fromEntries(data.map((a) => [a.badge_id, a.earned_on]));
+    },
+  });
+}
+
 export function useBadges() {
   const { history } = useHistory();
   const targets = useTargets();
-  return useMemo(() => badges(history, targets), [history, targets]);
+  const awards = useAwards().data;
+  return useMemo(() => withAwards(badges(history, targets), awards ?? {}), [history, targets, awards]);
 }
 
-// The day you earned a badge, or null while you haven't.
-export function useEarnedOn(id: string): string | null {
-  const { history } = useHistory();
+// Long enough to take back a set logged by mistake before it counts.
+const SETTLE_MS = 8000;
+
+// Keeps every badge from the moment it is earned. Mounted once.
+export function BadgeKeeper() {
+  const queryClient = useQueryClient();
+  const { history, isPending } = useHistory();
   const targets = useTargets();
-  return useMemo(() => earnedOn(id, history, targets), [id, history, targets]);
+  const awards = useAwards().data;
+  const profile = useProfile().data;
+  const old = !!profile?.old_rewards;
+  const profileId = profile?.id;
+
+  useEffect(() => {
+    if (isPending || !awards || !profileId) return;
+    const timer = setTimeout(async () => {
+      const found = [false, ...(old ? [true] : [])].flatMap((rule) =>
+        badges(history, targets, rule)
+          .filter((b) => isEarned(b) && !awards[b.id])
+          .map((b) => ({ badge_id: b.id, earned_on: earnedOn(b.id, history, targets, rule) }))
+      );
+      const rows = found.filter((a): a is { badge_id: string; earned_on: string } => !!a.earned_on);
+      if (rows.length) await supabase.from('badge_awards').upsert(rows, { onConflict: 'badge_id' });
+      if (old) {
+        await supabase.from('profiles').update({ old_rewards: false }).eq('id', profileId);
+        await queryClient.invalidateQueries({ queryKey: ['profile'] });
+      }
+      if (rows.length) await queryClient.invalidateQueries({ queryKey: AWARDS });
+    }, old ? 0 : SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [history, isPending, targets, awards, old, profileId, queryClient]);
+  return null;
 }

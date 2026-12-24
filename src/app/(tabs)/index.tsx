@@ -28,9 +28,12 @@ import { useHistory } from '../../lib/history';
 import { useProfile } from '../../lib/profile';
 import { WEEKDAY_LONG } from '../../lib/routine';
 import { useLatestSleep } from '../../lib/sleep';
-import { currentStreak, loggedDays } from '../../lib/stats';
+import { currentStreak, streakDays } from '../../lib/stats';
 import { accent, functional, radius, spacing } from '../../lib/theme';
 import { FLAME_ROOM_TABS } from '../../lib/trainer/flame';
+import { bodyWeight, spokenUnit, weightText } from '../../lib/units';
+import { useTargets } from '../../lib/useBadges';
+import { useUnit } from '../../lib/useUnit';
 import { useNow } from '../../lib/usePlan';
 import { useToday } from '../../lib/useToday';
 import { todayWeekday } from '../../lib/week';
@@ -46,6 +49,8 @@ export default function Home() {
   const dateKey = todayKey();
   const profile = useProfile().data;
   const today = useToday();
+  const unit = useUnit();
+  const targets = useTargets();
   const { history } = useHistory();
   const meals = useFoodLogs(dateKey).data ?? [];
   const water = useWaterLogs(dateKey).data ?? [];
@@ -68,7 +73,7 @@ export default function Home() {
     () => history.weights.slice(-30).map((w) => ({ dateKey: w.dateKey, value: w.kg })),
     [history.weights]
   );
-  const streak = useMemo(() => currentStreak(loggedDays(history), dateKey), [history, dateKey]);
+  const streak = useMemo(() => currentStreak(streakDays(history, targets), dateKey), [history, targets, dateKey]);
 
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -166,20 +171,20 @@ export default function Home() {
 
       <Panel
         onPress={() => router.push('/weight')}
-        accessibilityLabel={latestWeight ? `Body weight: ${latestWeight.kg.toFixed(1)} kilograms` : 'Log your body weight'}
+        accessibilityLabel={latestWeight ? `Body weight: ${bodyWeight(latestWeight.kg, unit)} ${spokenUnit(unit)}` : 'Log your body weight'}
         style={styles.wide}
       >
         <View style={styles.flex}>
           <Text style={styles.label}>Body weight</Text>
           <Text style={styles.wideValue}>
-            {latestWeight ? latestWeight.kg.toFixed(1) : 'Not logged'}
-            {latestWeight ? <Text style={styles.unit}> kg</Text> : null}
+            {latestWeight ? bodyWeight(latestWeight.kg, unit) : 'Not logged'}
+            {latestWeight ? <Text style={styles.unit}> {unit}</Text> : null}
           </Text>
           <Text style={styles.caption}>
             {!latestWeight
               ? 'Add your first weigh-in'
               : targetWeight
-                ? `${Math.abs(latestWeight.kg - targetWeight).toFixed(1)} kg to ${targetWeight} kg`
+                ? `${bodyWeight(Math.abs(latestWeight.kg - targetWeight), unit)} ${unit} to ${weightText(targetWeight, unit)}`
                 : `Logged ${inlineDate(latestWeight.dateKey, dateKey)}`}
           </Text>
         </View>

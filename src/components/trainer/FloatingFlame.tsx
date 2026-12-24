@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tap } from '../../lib/haptics';
 import { duration, useMotion } from '../../lib/motion';
 import { spacing } from '../../lib/theme';
+import { useFlameAllowed } from '../../lib/trainer/access';
 import { FLAME_HEIGHT, FLAME_WIDTH, TAB_PATHS, flameBelongsOn, useFlameCovered } from '../../lib/trainer/flame';
 import { FlameFace } from './FlameFace';
 
@@ -43,6 +44,7 @@ export function FloatingFlame() {
   const busy = useIsMutating({ mutationKey: ['trainer'] }) > 0;
   const covered = useFlameCovered();
   const typing = useKeyboardOpen();
+  const allowed = useFlameAllowed();
 
   // Where it rests, as an offset from the bottom left corner. It starts on the
   // left because rows keep their buttons (Done, ticks, bins) on the right.
@@ -85,7 +87,7 @@ export function FloatingFlame() {
 
   const place = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
 
-  if (!flameBelongsOn(path) || covered || typing) return null;
+  if (!allowed || !flameBelongsOn(path) || covered || typing) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <GestureDetector gesture={pan}>

@@ -7,20 +7,34 @@ export interface HistorySet {
   exerciseName: string;
   muscle: string | null; // display group, e.g. "Chest"
   sessionId: string;
-  dateKey: string; // local day the set was logged, YYYY-MM-DD
+  dateKey: string; // the day its workout began, YYYY-MM-DD
   loggedAt: string;
   weight: number;
   reps: number;
+  setNumber: number;
+}
+
+export interface HistorySession {
+  id: string;
+  dateKey: string;
+  routineDayId: string | null;
+  name: string;
+  ended: boolean;
+  sets: number; // logged, warm-ups left out
+  plannedSets: number | null; // null when it was started without a plan
+  fixedXp: number | null; // earned under the old rule, per set
 }
 
 export interface History {
-  sets: HistorySet[]; // oldest first
+  sets: HistorySet[]; // oldest first, without warm-ups
+  sessions: HistorySession[];
   proteinByDay: Record<string, number>;
   waterByDay: Record<string, number>;
   weights: { dateKey: string; kg: number }[]; // oldest first
   sleepDays: string[];
   sleepMinutesByDay: Record<string, number>;
   supplementDays: string[]; // days with at least one supplement ticked
+  targetsByDay: Record<string, Targets>; // what past days were measured against
 }
 
 export interface Targets {
@@ -142,27 +156,54 @@ export function muscleLoad(sets: HistorySet[], today: string): Record<string, nu
 }
 
 // ------------------------------------------------------------- consistency
-export function loggedDays(h: History): Set<string> {
-  return new Set([
+// The targets that counted on a day: the ones kept with it, or today's. A new
+// target never changes what an old day was worth.
+const reached = (h: History, targets: Targets, byDay: Record<string, number>, key: 'proteinG' | 'waterMl') =>
+  Object.keys(byDay).filter((day) => {
+    const target = (h.targetsByDay[day] ?? targets)[key];
+    return !!target && byDay[day] >= target;
+  });
+export const proteinDays = (h: History, targets: Targets) => reached(h, targets, h.proteinByDay, 'proteinG');
+export const waterDays = (h: History, targets: Targets) => reached(h, targets, h.waterByDay, 'waterMl');
+
+// A day counts towards the streak when you trained or met a target.
+export const streakDays = (h: History, targets: Targets): Set<string> =>
+  new Set([...h.sets.map((s) => s.dateKey), ...proteinDays(h, targets), ...waterDays(h, targets)]);
+
+// Days with anything logged at all: how streaks were counted at first.
+export const loggedDays = (h: History): Set<string> =>
+  new Set([
     ...h.sets.map((s) => s.dateKey),
     ...Object.keys(h.proteinByDay),
     ...Object.keys(h.waterByDay),
     ...h.weights.map((w) => w.dateKey),
     ...h.sleepDays,
   ]);
+
+const FREE_EVERY = 7;
+
+// Counts back from a day. One missed day in any seven is forgiven, so a day
+// off doesn't end weeks of work; it just isn't counted.
+function streakBack(days: Set<string>, from: string): number {
+  let count = 0;
+  let sinceMissed = FREE_EVERY;
+  for (let day = from; ; day = addDays(day, -1)) {
+    if (days.has(day)) {
+      count += 1;
+      sinceMissed += 1;
+    } else if (sinceMissed >= FREE_EVERY - 1) {
+      sinceMissed = 0;
+    } else {
+      return count;
+    }
+  }
 }
 
-// Days in a row with anything logged. Today only extends the streak; it never
-// breaks it while the day is still going.
-export function currentStreak(days: Set<string>, today: string): number {
-  let day = days.has(today) ? today : addDays(today, -1);
-  let count = 0;
-  while (days.has(day)) {
-    count += 1;
-    day = addDays(day, -1);
-  }
-  return count;
-}
+// Today only extends the streak; it never breaks it while the day still goes.
+export const currentStreak = (days: Set<string>, today: string): number =>
+  streakBack(days, days.has(today) ? today : addDays(today, -1));
+
+export const longestStreak = (days: Set<string>): number => [...days].reduce((best, day) => Math.max(best, days.has(addDays(day, 1)) ? 0 : streakBack(days, day)), 0);
 
 export function longestRun(days: string[]): number {
   let best = 0;
@@ -189,17 +230,23 @@ export function longestWeekRun(mondays: string[]): number {
   return best;
 }
 
-export const daysReaching = (byDay: Record<string, number>, target: number | null) =>
-  target ? Object.keys(byDay).filter((day) => byDay[day] >= target) : [];
-
 // ----------------------------------------------------------------- rewards
-export const XP = { set: 10, proteinDay: 25, waterDay: 15, sleep: 10, weighIn: 5 } as const;
+export const XP = { workout: 200, partWorkout: 80, proteinDay: 25, waterDay: 15, sleep: 10, weighIn: 5 } as const;
+
+// Finishing what was planned is what pays, so extra sets earn nothing more and
+// there is no reason to add junk ones.
+export function workoutXp(s: Pick<HistorySession, 'ended' | 'sets' | 'plannedSets' | 'fixedXp'>): number {
+  if (s.fixedXp !== null) return s.fixedXp;
+  if (s.sets === 0) return 0;
+  const finished = s.plannedSets ? s.sets >= s.plannedSets : s.ended;
+  return finished ? XP.workout : XP.partWorkout;
+}
 
 export function totalXp(h: History, targets: Targets): number {
   return (
-    h.sets.length * XP.set +
-    daysReaching(h.proteinByDay, targets.proteinG).length * XP.proteinDay +
-    daysReaching(h.waterByDay, targets.waterMl).length * XP.waterDay +
+    h.sessions.reduce((sum, s) => sum + workoutXp(s), 0) +
+    proteinDays(h, targets).length * XP.proteinDay +
+    waterDays(h, targets).length * XP.waterDay +
     h.sleepDays.length * XP.sleep +
     h.weights.length * XP.weighIn
   );

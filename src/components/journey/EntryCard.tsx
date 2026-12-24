@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { longDate } from '../../lib/dates';
 import { signed, type JourneyEntry } from '../../lib/journey';
 import { accent, functional, spacing } from '../../lib/theme';
+import { fromKg } from '../../lib/units';
+import { useUnit } from '../../lib/useUnit';
 import { Panel } from '../Panel';
 import { measures } from './Compare';
 import { Photo } from './Photo';
@@ -17,12 +19,13 @@ interface Props {
 
 // One step of the journey: the photo, the numbers and what you wrote.
 export function EntryCard({ entry, first, onOpenPhotos }: Props) {
+  const unit = useUnit();
   const isStart = entry.id === first.id;
   const change = [
-    entry.kg !== null && first.kg !== null ? signed(entry.kg - first.kg, 'kg') : null,
+    entry.kg !== null && first.kg !== null ? signed(fromKg(entry.kg - first.kg, unit), unit) : null,
     entry.waist_cm !== null && first.waist_cm !== null ? `waist ${signed(entry.waist_cm - first.waist_cm, 'cm').toLowerCase()}` : null,
   ].filter((c) => c !== null);
-  const numbers = measures(entry);
+  const numbers = measures(entry, unit);
 
   return (
     <Panel style={styles.card}>

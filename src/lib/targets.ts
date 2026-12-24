@@ -64,7 +64,7 @@ const MAX_GAIN_FRACTION = 0.005;
 // Daily calorie adjustment limits as a fraction of TDEE.
 const MAX_DEFICIT_FRACTION = 0.25;
 const MAX_SURPLUS_FRACTION = 0.15;
-const CALORIE_FLOOR: Record<Sex, number> = { male: 1500, female: 1200 };
+export const CALORIE_FLOOR: Record<Sex, number> = { male: 1500, female: 1200 };
 // Protein g per kg of current body weight, [low, high].
 const PROTEIN_PER_KG: Record<GoalType, [number, number]> = {
   fat_loss: [1.8, 2.3],

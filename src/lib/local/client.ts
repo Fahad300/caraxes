@@ -3,12 +3,14 @@
 // layer in lib/*.ts never has to know storage is local.
 //
 // It mirrors a Postgres schema where the app depends on it: column defaults,
-// unique constraints, cascading deletes, the embedded selects, and the three
-// SQL functions (seed_default_data, complete_onboarding, delete_my_account).
+// unique constraints, cascading deletes, the embedded selects, and the
+// SQL functions at the end.
 
 import { linkSupplements, type BedtimeItem } from '../bedtime';
 import { CATALOG_EXERCISES } from './catalog';
-import { LOCAL_USER_ID, persist, resetStore, tables, uuid, type Row } from './store';
+import { DEFAULTS, LOCAL_USER_ID, UNIQUE, uuid, type Row } from './schema';
+import { changed, resetStore, tables, tracked } from './store';
+import { dayTotals } from './totals';
 
 type Result = { data: any; error: { message: string; code?: string } | null };
 type Order = { col: string; asc: boolean; nullsFirst?: boolean };
@@ -23,47 +25,6 @@ function allExercises(): Row[] {
 function findExercise(id: string): Row | undefined {
   return tables.exercises.find((e) => e.id === id) ?? CATALOG_EXERCISES.find((e) => e.id === id);
 }
-
-// Per-table column defaults, as the real schema defines them.
-const DEFAULTS: Record<string, () => Row> = {
-  exercises: () => ({ user_id: LOCAL_USER_ID, source: 'custom', external_id: null, primary_muscles: [], secondary_muscles: [], instructions: [], images: [], created_at: now() }),
-  routines: () => ({ is_active: false, created_at: now() }),
-  routine_days: () => ({ weekday: null, focus: null, cardio_finisher: null, sort_order: 0 }),
-  routine_day_exercises: () => ({ sort_order: 0, rest_seconds: null, per_side: false }),
-  workout_sessions: () => ({ routine_day_id: null, started_at: now(), ended_at: null }),
-  set_logs: () => ({ exercise_id: null, weight: null, reps: null, logged_at: now() }),
-  foods: () => ({ user_id: LOCAL_USER_ID, source: 'custom', external_id: null, serving_g: null, serving_label: null, protein_g_per_100g: 0, kcal_per_100g: null, carbs_g_per_100g: null, fat_g_per_100g: null, food_group: null, created_at: now() }),
-  meal_templates: () => ({ meal_slot: null, sort_order: 0 }),
-  meal_template_items: () => ({ food_id: null, quantity_g: null, kcal: null, protein_g: 0, carbs_g: null, fat_g: null, sort_order: 0 }),
-  food_logs: () => ({ logged_at: now(), meal_slot: null, quantity_g: null, protein_g: 0, carbs_g: null, fat_g: null, kcal: null, food_id: null, template_id: null }),
-  water_logs: () => ({ logged_at: now() }),
-  weight_entries: () => ({}),
-  sleep_logs: () => ({ created_at: now() }),
-  supplements: () => ({ dose: null, timing: null, protein_g: 0, sort_order: 0, is_active: true, remind_after: null }),
-  supplement_logs: () => ({ logged_at: now() }),
-  plan_items: () => ({ weekdays: null, remind: true }),
-  plan_changes: () => ({ minute: null, status: null }),
-  bedtime_items: () => ({ opens: null, supplement_id: null, weekdays: null, sort_order: 0 }),
-  bedtime_logs: () => ({ logged_at: now() }),
-  trainer_notes: () => ({ created_at: now() }),
-  trainer_messages: () => ({ suggestions: [], created_at: now() }),
-  day_basis: () => ({}),
-  lift_targets: () => ({ created_at: now() }),
-  journey_entries: () => ({ waist_cm: null, note: null, photos: [], weight_id: null, created_at: now() }),
-};
-
-// Columns that are unique together, as in the schema.
-const UNIQUE: Record<string, string[][]> = {
-  weight_entries: [['user_id', 'logged_on']],
-  sleep_logs: [['user_id', 'logged_on']],
-  supplement_logs: [['supplement_id', 'taken_on']],
-  plan_changes: [['item_id', 'day']],
-  bedtime_logs: [['item_id', 'day']],
-  trainer_notes: [['key']],
-  day_basis: [['day']],
-  lift_targets: [['exercise_id']],
-  journey_entries: [['day']],
-};
 
 function withDefaults(table: string, row: Row): Row {
   return { id: uuid(), user_id: LOCAL_USER_ID, ...(DEFAULTS[table]?.() ?? {}), ...row };
@@ -94,12 +55,19 @@ function cascadeDelete(table: string, removed: Row[]) {
   const drop = (child: string, column: string) => {
     const gone = tables[child].filter((r) => ids.has(r[column]));
     tables[child] = tables[child].filter((r) => !ids.has(r[column]));
-    if (gone.length) cascadeDelete(child, gone);
+    if (!gone.length) return;
+    changed(child, gone);
+    cascadeDelete(child, gone);
+  };
+  const detach = (child: string, column: string) => {
+    const kept = tables[child].filter((r) => ids.has(r[column]));
+    for (const r of kept) r[column] = null;
+    changed(child, kept);
   };
   if (table === 'routines') drop('routine_days', 'routine_id');
   if (table === 'routine_days') {
     drop('routine_day_exercises', 'day_id');
-    for (const s of tables.workout_sessions) if (ids.has(s.routine_day_id)) s.routine_day_id = null;
+    detach('workout_sessions', 'routine_day_id');
   }
   if (table === 'plan_items') drop('plan_changes', 'item_id');
   if (table === 'bedtime_items') drop('bedtime_logs', 'item_id');
@@ -107,9 +75,8 @@ function cascadeDelete(table: string, removed: Row[]) {
   if (table === 'workout_sessions') drop('set_logs', 'session_id');
   if (table === 'meal_templates') drop('meal_template_items', 'template_id');
   if (table === 'foods') {
-    for (const t of ['food_logs', 'meal_template_items']) {
-      for (const r of tables[t]) if (ids.has(r.food_id)) r.food_id = null;
-    }
+    detach('food_logs', 'food_id');
+    detach('meal_template_items', 'food_id');
   }
 }
 
@@ -118,7 +85,7 @@ function cascadeDelete(table: string, removed: Row[]) {
 // refetch then compares equal and the screens reading it never re-render.
 const snapshot = (rows: Row[]): Row[] => JSON.parse(JSON.stringify(rows));
 
-// The two embedded selects the app uses.
+// The embedded select the app uses.
 function embed(table: string, cols: string, rows: Row[]): Row[] {
   if (table === 'routines' && cols.includes('routine_days')) {
     return rows.map((r) => ({
@@ -136,12 +103,6 @@ function embed(table: string, cols: string, rows: Row[]): Row[] {
         })),
     }));
   }
-  if (table === 'workout_sessions' && cols.includes('set_logs(count)')) {
-    return rows.map((r) => ({
-      ...r,
-      set_logs: [{ count: tables.set_logs.filter((s) => s.session_id === r.id).length }],
-    }));
-  }
   return rows;
 }
 
@@ -156,7 +117,11 @@ class FakeQuery implements PromiseLike<Result> {
   private max: number | null = null;
   private singleMode: 'none' | 'single' | 'maybe' = 'none';
 
-  constructor(private table: string) {}
+  private table: string;
+
+  constructor(table: string) {
+    this.table = table;
+  }
 
   select(cols = '*') {
     this.cols = cols;
@@ -229,11 +194,7 @@ class FakeQuery implements PromiseLike<Result> {
     onfulfilled?: ((value: Result) => A | PromiseLike<A>) | null,
     onrejected?: ((reason: any) => B | PromiseLike<B>) | null
   ): PromiseLike<A | B> {
-    return Promise.resolve().then(() => {
-      const result = this.execute();
-      if (this.mode !== 'select') persist();
-      return result;
-    }).then(onfulfilled, onrejected);
+    return Promise.resolve().then(() => this.execute()).then(onfulfilled, onrejected);
   }
 
   private done(found: Row[]): Result {
@@ -255,9 +216,10 @@ class FakeQuery implements PromiseLike<Result> {
     return pool.filter((r) => this.filters.every((f) => f(r)));
   }
 
-  private violatesUnique(row: Row, ignore?: Row): string | null {
+  private violatesUnique(row: Row, others: Row[]): string | null {
     for (const cols of UNIQUE[this.table] ?? []) {
-      const clash = tables[this.table].some((r) => r !== ignore && cols.every((c) => r[c] === row[c]));
+      if (cols.some((c) => row[c] == null)) continue;
+      const clash = others.some((r) => r !== row && cols.every((c) => r[c] === row[c]));
       if (clash) return `duplicate key value violates unique constraint on (${cols.join(', ')})`;
     }
     return null;
@@ -288,13 +250,15 @@ class FakeQuery implements PromiseLike<Result> {
     if (this.mode === 'insert') {
       const incoming = Array.isArray(this.payload) ? this.payload : [this.payload as Row];
       const created: Row[] = [];
+      // All of them or none, like one SQL statement.
       for (const raw of incoming) {
         const row = withDefaults(this.table, raw);
-        const problem = this.violatesUnique(row);
+        const problem = this.violatesUnique(row, [...tables[this.table], ...created]);
         if (problem) return { data: null, error: { message: problem, code: '23505' } };
-        tables[this.table].push(row);
         created.push(row);
       }
+      tables[this.table].push(...created);
+      changed(this.table, created);
       return this.returning ? this.done(created) : { data: null, error: null };
     }
 
@@ -312,18 +276,24 @@ class FakeQuery implements PromiseLike<Result> {
           out.push(row);
         }
       }
+      changed(this.table, out);
       return this.returning ? this.done(out) : { data: null, error: null };
     }
 
     if (this.mode === 'update') {
       const rows = this.matching();
+      // Under their old day as well, when it is the day that moves.
+      changed(this.table, rows);
       for (const r of rows) Object.assign(r, this.payload);
+      changed(this.table, rows);
       return this.returning ? this.done(rows) : { data: null, error: null };
     }
 
     // delete
     const rows = this.matching();
-    tables[this.table] = tables[this.table].filter((r) => !rows.includes(r));
+    const gone = new Set(rows);
+    tables[this.table] = tables[this.table].filter((r) => !gone.has(r));
+    changed(this.table, rows);
     cascadeDelete(this.table, rows);
     return this.returning ? this.done(rows) : { data: null, error: null };
   }
@@ -453,6 +423,7 @@ function saveAnswers(args: any): Result {
     water_target_ml: p.water_target_ml,
     week_start: p.week_start,
     default_rest_seconds: p.default_rest_seconds,
+    ...(p.weight_unit ? { weight_unit: p.weight_unit } : {}),
   });
 
   if (weightKg !== null) {
@@ -478,28 +449,26 @@ function completeOnboarding(args: any): Result {
   return ok;
 }
 
+// Everything the functions above write to.
+const WRITTEN = [
+  'profiles', 'exercises', 'routines', 'routine_days', 'routine_day_exercises', 'workout_sessions',
+  'weight_entries', 'supplements', 'bedtime_items',
+];
+const FUNCTIONS: Record<string, (args: any) => Result> = {
+  seed_default_data: (args) => seedDefaultData(args?.payload),
+  complete_onboarding: completeOnboarding,
+  redo_onboarding: redoOnboarding,
+};
+
 export const localClient = {
   from: (table: string) => new FakeQuery(table),
   rpc: async (name: string, args?: any): Promise<Result> => {
-    if (name === 'seed_default_data') {
-      const result = seedDefaultData(args?.payload);
-      persist();
-      return result;
-    }
-    if (name === 'complete_onboarding') {
-      const result = completeOnboarding(args);
-      persist();
-      return result;
-    }
-    if (name === 'redo_onboarding') {
-      const result = redoOnboarding(args);
-      persist();
-      return result;
-    }
     if (name === 'delete_my_account') {
       await resetStore();
       return ok;
     }
-    return fail(`unknown function ${name}`);
+    if (name === 'day_totals') return { data: snapshot([dayTotals()])[0], error: null };
+    const run = FUNCTIONS[name];
+    return run ? tracked(WRITTEN, () => run(args)) : fail(`unknown function ${name}`);
   },
 };

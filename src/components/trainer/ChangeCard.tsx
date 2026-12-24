@@ -6,6 +6,7 @@ import { success } from '../../lib/haptics';
 import { accent, dangerText, functional, radius, spacing } from '../../lib/theme';
 import { describeChange, startsOnly, type ChangeLook, type ChangeSet } from '../../lib/trainer/commands';
 import { useAnswerChanges } from '../../lib/trainer/trainer';
+import { useUnit } from '../../lib/useUnit';
 import { localDateKey } from '../../lib/week';
 import { Button } from '../Button';
 
@@ -27,6 +28,7 @@ interface Props {
 export function ChangeCard({ set, messageId, busy }: Props) {
   const answer = useAnswerChanges(messageId);
   const today = localDateKey(new Date());
+  const unit = useUnit();
   const open = set.status === 'open';
 
   function respond(accept: boolean) {
@@ -45,7 +47,7 @@ export function ChangeCard({ set, messageId, busy }: Props) {
   return (
     <View style={[styles.card, open && styles.cardOpen]}>
       {set.changes.map((change, i) => {
-        const { title, detail, look } = describeChange(change, today);
+        const { title, detail, look } = describeChange(change, today, unit);
         return (
           <View key={i} style={[styles.row, set.status === 'dismissed' && styles.off]}>
             <Ionicons name={ICON[look]} size={22} color={look === 'remove' ? dangerText : accent.emberBright} style={styles.icon} />

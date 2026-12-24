@@ -128,3 +128,38 @@ export function foodByItem<T extends FoodLog>(
   }
   return shared;
 }
+
+// --------------------------------------------------------- the same again
+const USUAL_DAYS = 30;
+const USUAL_TIMES = 3; // eaten this often, it is your usual one
+
+export interface Repeat<T> {
+  kind: 'yesterday' | 'usual';
+  foods: T[];
+}
+
+// What to offer at the top of an empty meal: what you had yesterday, and what
+// you have most often if that is something else. `logs` come with their day.
+export function repeatsFor<T extends FoodLog & { logged_on: string }>(logs: T[], slot: MealSlot, today: string): Repeat<T>[] {
+  const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
+  const age = (day: string) => dayNumber(today) - dayNumber(day);
+  const byDay = new Map<string, T[]>();
+  for (const log of logs) {
+    const days = age(log.logged_on);
+    if (slotOfLog(log) !== slot || days < 1 || days > USUAL_DAYS) continue;
+    byDay.set(log.logged_on, [...(byDay.get(log.logged_on) ?? []), log]);
+  }
+  const nameOf = (foods: T[]) => foods.map((f) => f.label.toLowerCase()).sort().join('|');
+  const meals = [...byDay].sort(([a], [b]) => (a < b ? 1 : -1));
+  const times = new Map<string, number>();
+  for (const [, foods] of meals) times.set(nameOf(foods), (times.get(nameOf(foods)) ?? 0) + 1);
+
+  const yesterday = meals.find(([day]) => age(day) === 1)?.[1];
+  const most = Math.max(0, ...times.values());
+  // Newest first, so a tie goes to the more recent one, with its latest amounts.
+  const usual = most >= USUAL_TIMES ? meals.find(([, foods]) => times.get(nameOf(foods)) === most)?.[1] : undefined;
+  const found: Repeat<T>[] = [];
+  if (yesterday) found.push({ kind: 'yesterday', foods: yesterday });
+  if (usual && (!yesterday || nameOf(usual) !== nameOf(yesterday))) found.push({ kind: 'usual', foods: usual });
+  return found;
+}

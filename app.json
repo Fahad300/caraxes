@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.fahad300.caraxes",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -45,8 +45,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Caraxes uses the photos you pick for your profile and your journey. They stay on this phone.",
-          "cameraPermission": "Caraxes uses the camera for your profile and journey photos. They stay on this phone."
+          "photosPermission": "Caraxes uses the photos you pick for your profile and your journey. They are never uploaded.",
+          "cameraPermission": "Caraxes uses the camera for your profile and journey photos. They are never uploaded."
         }
       ],
       [
@@ -64,7 +64,9 @@
           "microphonePermission": "Caraxes listens when you tap the microphone, so you can talk to The Flame.",
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-video",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

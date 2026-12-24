@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from './auth';
 import type { Database, Json } from './database.types';
+import { forgetMedia } from './mediaFiles';
 import { clearOnboardingDraft } from './onboarding';
 import { removeAllPhotos } from './photoFiles';
 import { supabase } from './supabase';
@@ -70,6 +71,9 @@ export type ProfileUpdate = Pick<
   | 'review_remind'
   | 'review_minute'
   | 'photo'
+  | 'weight_unit'
+  | 'ai_consent_at'
+  | 'ai_auto'
 >;
 
 // Plain table update. The age and target-date rules live in
@@ -102,15 +106,19 @@ export function useDeleteAccount() {
       if (error) throw error;
       await removeKey();
       removeAllPhotos();
+      forgetMedia();
 
       try {
         localStorage.removeItem(`caraxes:seeded:${userId}`);
+        localStorage.removeItem('caraxes:last-backup');
       } catch {
         // best effort
       }
       clearOnboardingDraft(userId);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['profile'] }),
+    // Everything, or the app would go on showing what was erased: The Flame as
+    // connected, for one.
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 

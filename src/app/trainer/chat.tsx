@@ -24,6 +24,7 @@ import {
 } from '../../lib/trainer/trainer';
 import { TrainerError } from '../../lib/trainer/provider';
 import { useVoice } from '../../lib/trainer/useVoice';
+import { useUnit } from '../../lib/useUnit';
 import { localDateKey } from '../../lib/week';
 
 const STARTERS = [
@@ -31,7 +32,7 @@ const STARTERS = [
   'Turn off my water reminders',
   'What should I eat to reach my protein today?',
   'How are my lifts going?',
-  'My shoulder is sore. What can I swap?',
+  'Swap an exercise I don’t like',
 ];
 
 const HEADER = 44; // the stack header above the screen, without the notch
@@ -47,6 +48,7 @@ export default function ChatScreen() {
   const messages = useMessages().data;
   const send = useSendMessage();
   const clear = useClearMessages();
+  const unit = useUnit();
   const [draft, setDraft] = useState('');
 
   const voice = useVoice((audio) => put({ audio }));
@@ -61,7 +63,7 @@ export default function ChatScreen() {
         onSuccess: ({ reply, changes, opens }) => {
           if (opens) router.push({ pathname: '/workout-session', params: { dayId: opens } });
           // What was asked out loud is answered out loud.
-          else if ('audio' in question) voice.say(changes ? `${reply} ${spokenChanges(changes, localDateKey(new Date()))}` : reply);
+          else if ('audio' in question) voice.say(changes ? `${reply} ${spokenChanges(changes, localDateKey(new Date()), unit)}` : reply);
         },
         // A question that failed goes back in the box, unless you've typed on.
         onError: () => 'text' in question && setDraft((now) => now || question.text),

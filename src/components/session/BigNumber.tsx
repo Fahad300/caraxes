@@ -10,12 +10,13 @@ interface Props {
   value: number;
   step: number;
   max: number;
+  stacked?: boolean; // on a row of its own
   decimals?: boolean;
   onChange: (next: number) => void;
 }
 
 // Minus, a number you can also type into, plus. Sized for a tired thumb.
-export function BigNumber({ label, value, step, max, decimals, onChange }: Props) {
+export function BigNumber({ label, value, step, max, decimals, stacked, onChange }: Props) {
   // While typing, the raw text wins so "62." isn't rewritten under you.
   const [text, setText] = useState<string | null>(null);
 
@@ -34,13 +35,14 @@ export function BigNumber({ label, value, step, max, decimals, onChange }: Props
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={stacked ? styles.stacked : styles.wrap}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${step} less, ${label}`}
           disabled={value <= 0}
+          accessibilityState={{ disabled: value <= 0 }}
           onPress={() => move(-step)}
           style={({ pressed }) => [styles.button, pressed && styles.pressed, value <= 0 && styles.disabled]}
         >
@@ -74,6 +76,7 @@ export function BigNumber({ label, value, step, max, decimals, onChange }: Props
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, minWidth: 0, gap: 4 },
+  stacked: { alignSelf: 'stretch', gap: 4 },
   label: { color: functional.textDim, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   button: {

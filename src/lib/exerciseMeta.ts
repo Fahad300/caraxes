@@ -6,8 +6,9 @@ import { clipUrl } from './exerciseClips';
 import { CATALOG_EXERCISES } from './local/catalog';
 import type { Row } from './local/store';
 
+// Tied to one version, so nobody can change or remove a picture under the app.
 export const EXERCISE_IMAGE_BASE =
-  'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
+  'https://raw.githubusercontent.com/yuhonas/free-exercise-db/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1/exercises/';
 
 const ALIASES: Record<string, string> = {
   'pec fly (light)': 'Butterfly',

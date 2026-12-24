@@ -47,7 +47,11 @@ test('reminders cover the coming week, without what is past, done, skipped or mu
   const now = new Date(2026, 11, 23, 14, 0);
   const all = upcomingReminders(plan(), now);
   assert.ok(all.every((r) => r.at > now));
-  assert.equal(all[0].title, 'Lunch, 3:00 PM');
+  // From the start only the gym, dinner and bedtime remind you.
+  assert.deepEqual([...new Set(all.map((r) => r.kind))].sort(), ['bedtime', 'meal', 'workout']);
+  assert.equal(all[0].title, 'Gym, 6:30 PM');
+  const every = upcomingReminders(plan({ items: DEFAULT_PLAN.map((i) => ({ ...i, remind: true })) }), now);
+  assert.equal(every[0].title, 'Lunch, 3:00 PM');
   assert.equal(all.filter((r) => r.kind === 'workout').length, 3);
   assert.equal(all.find((r) => r.kind === 'workout').at.getHours(), 18);
   assert.ok(all.length <= 56);

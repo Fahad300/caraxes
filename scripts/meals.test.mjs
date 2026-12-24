@@ -45,9 +45,10 @@ test('today’s food says nothing about other days', () => {
 
 test('a meal already eaten is not reminded about', () => {
   const ids = (p) => upcomingReminders(p, new Date(2026, 11, 24, 10, 0)).filter((r) => r.day === DAY).map((r) => r.title);
-  assert.ok(ids(plan([])).includes('Breakfast, 11:00 AM'));
-  assert.ok(!ids(plan([log({ logged_at: at(9, 50) })])).includes('Breakfast, 11:00 AM'));
-  assert.equal(upcomingReminders(plan([]), new Date(2026, 11, 24, 10, 0))[0].slot, 'breakfast');
+  const reminding = DEFAULT_PLAN.map((i) => ({ ...i, remind: true }));
+  assert.ok(ids(plan([], [], reminding)).includes('Breakfast, 11:00 AM'));
+  assert.ok(!ids(plan([log({ logged_at: at(9, 50) })], [], reminding)).includes('Breakfast, 11:00 AM'));
+  assert.equal(upcomingReminders(plan([], [], reminding), new Date(2026, 11, 24, 10, 0))[0].slot, 'breakfast');
 });
 
 test('food logged before meals had names finds its meal by its name, then by the clock', () => {

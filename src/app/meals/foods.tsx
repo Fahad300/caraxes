@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,9 +13,11 @@ import { todayKey, useFoodLogs } from '../../lib/data';
 import { logOf, useFoods, useLogFoods } from '../../lib/foods';
 import { FOOD_GROUPS, GROUP_LABEL, nutrients, searchFoods, type Food, type FoodGroup } from '../../lib/foodSearch';
 import { success } from '../../lib/haptics';
+import { count } from '../../lib/measures';
 import { asSlot, foodCount, SLOT_LABEL, slotAt, slotOfLog, totalsOf } from '../../lib/meals';
 import { accent, dangerText, functional, radius, spacing } from '../../lib/theme';
 import { minuteOfDay } from '../../lib/time';
+import { useTimeToLog } from '../../lib/useTimeToLog';
 
 const GROUPS = [{ value: 'all', label: 'All' }, ...FOOD_GROUPS.map((g) => ({ value: g, label: GROUP_LABEL[g] }))] as const;
 
@@ -58,6 +60,16 @@ export default function FoodsScreen() {
     const picked = found.findIndex((f) => f.id === seen);
     return picked > 0 ? [found[picked], ...found.slice(0, picked), ...found.slice(picked + 1)] : found;
   }, [foods, query, group, seen]);
+
+  const timed = useTimeToLog();
+
+  // Only that a search found nothing, never what was typed.
+  const foundNothing = !isPending && query.trim().length > 2 && list.length === 0;
+  useEffect(() => {
+    if (!foundNothing) return;
+    const timer = setTimeout(() => count('food-search:nothing'), 1500);
+    return () => clearTimeout(timer);
+  }, [foundNothing]);
 
   const newFood = () => router.push({ pathname: '/meals/food', params: { slot, name: query.trim() } });
 
@@ -126,7 +138,10 @@ export default function FoodsScreen() {
             onToggle={() => setOpenId(openId === item.id ? null : item.id)}
             onEdit={() => router.push({ pathname: '/meals/food', params: { slot, id: item.id } })}
           >
-            <LogFood food={item} slot={slot} onLogged={() => setOpenId(null)} />
+            <LogFood food={item} slot={slot} onLogged={() => {
+                timed('search');
+                setOpenId(null);
+              }} />
           </FoodRow>
         )}
       />

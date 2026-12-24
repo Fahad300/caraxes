@@ -14,12 +14,19 @@ const { DEFAULT_PLAN, eveningOf, planFor, upcomingReminders } = await import('..
 const WED = '2026-12-23';
 const SUPPLEMENTS = [
   { id: 'whey', name: 'Whey protein', remind_after: null },
-  { id: 'd3', name: 'Suncell 5000 (Vitamin D3)', remind_after: null },
-  { id: 'fish', name: 'Normega 1000 (Fish oil)', remind_after: 'dinner' },
+  { id: 'd3', name: 'Sunny 5000 (Vitamin D3)', remind_after: null },
+  { id: 'fish', name: 'Marine 1000 (Fish oil)', remind_after: 'dinner' },
 ];
-const LIST = DEFAULT_BEDTIME.map((i) => (i.id === 'bedtime-vitamin' ? { ...i, supplement_id: 'd3' } : i));
+const item = (id, title, sort_order, patch = {}) => ({ id: `bedtime-${id}`, title, opens: null, supplement_id: null, weekdays: null, sort_order, ...patch });
+const LIST = [
+  item('flame', 'The Flame’s report', 1, { opens: 'flame' }),
+  item('vitamin', 'Vitamin', 2, { supplement_id: 'd3' }),
+  item('stretch', 'Stretch', 3),
+  item('face-cream', 'Face cream', 4),
+];
+const REMINDING = DEFAULT_PLAN.map((i) => ({ ...i, remind: true }));
 const plan = ({ logs = [], taken = [], supplements = SUPPLEMENTS, ...patch } = {}) => ({
-  items: DEFAULT_PLAN,
+  items: REMINDING,
   changes: [],
   workouts: {},
   bedtime: LIST,
@@ -39,13 +46,13 @@ const bedtime = (p) => planFor(p, WED, 3).find((e) => e.item.kind === 'bedtime')
 
 test('the list is done once everything on it is ticked, the vitamin on the supplement list', () => {
   assert.deepEqual(bedtime(plan()).checklist, { done: 0, total: 4 });
-  const almost = plan({ logs: tick('flame', 'hairmax', 'face-cream') });
+  const almost = plan({ logs: tick('flame', 'stretch', 'face-cream') });
   assert.equal(bedtime(almost).status, null);
-  assert.equal(bedtime(plan({ logs: tick('flame', 'hairmax', 'face-cream'), taken: ['d3'] })).status, 'done');
+  assert.equal(bedtime(plan({ logs: tick('flame', 'stretch', 'face-cream'), taken: ['d3'] })).status, 'done');
 });
 
 test('a supplement that left your list is ticked here instead', () => {
-  const p = plan({ logs: tick('flame', 'vitamin', 'hairmax', 'face-cream'), supplements: [] });
+  const p = plan({ logs: tick('flame', 'vitamin', 'stretch', 'face-cream'), supplements: [] });
   assert.equal(bedtime(p).status, 'done');
 });
 
@@ -58,7 +65,7 @@ test('days per item, and no reminder on a day with nothing to do', () => {
 
 test('one reminder before bed names what is left and brings the report', () => {
   const review = { minute: null, done: {} };
-  const all = today(plan({ logs: tick('hairmax') }), at(14), { review });
+  const all = today(plan({ logs: tick('stretch') }), at(14), { review });
   const [r, ...more] = all.filter((x) => x.kind === 'bedtime' || x.kind === 'review');
   assert.equal(more.length, 0);
   assert.equal(clock(r), '23:00');
@@ -67,7 +74,7 @@ test('one reminder before bed names what is left and brings the report', () => {
   assert.ok(today(plan(), at(14), { review: { minute: 21 * 60, done: {} } }).some((x) => x.kind === 'review'));
   assert.ok(today(plan({ bedtime: LIST.slice(1) }), at(14), { review }).some((x) => x.kind === 'review'));
   // And when the list itself is muted.
-  const muted = DEFAULT_PLAN.map((i) => (i.kind === 'bedtime' ? { ...i, remind: false } : i));
+  const muted = REMINDING.map((i) => (i.kind === 'bedtime' ? { ...i, remind: false } : i));
   assert.ok(today(plan({ items: muted }), at(14), { review }).some((x) => x.kind === 'review'));
 });
 
@@ -84,7 +91,7 @@ test('fish oil: an hour after dinner’s time when dinner isn’t logged, also w
   assert.equal(clock(fishOil(plan())), '22:30');
   const moved = plan({ changes: [{ item_id: 'plan-dinner', day: WED, minute: 20 * 60, status: null }] });
   assert.equal(clock(fishOil(moved)), '21:00');
-  assert.equal(clock(fishOil(plan({ items: DEFAULT_PLAN.filter((i) => i.id !== 'plan-dinner') }))), '22:30');
+  assert.equal(clock(fishOil(plan({ items: REMINDING.filter((i) => i.id !== 'plan-dinner') }))), '22:30');
 });
 
 test('no fish oil reminder once it is taken, but tomorrow again', () => {
@@ -103,26 +110,27 @@ test('the supplements reminder leaves out what has its own, and stops when the r
 test('past midnight it is still the evening before', () => {
   assert.deepEqual(eveningOf(new Date(2026, 11, 24, 0, 30)), { day: WED, weekday: 3 });
   assert.equal(eveningOf(at(22)).day, WED);
-  const late = plan({ items: DEFAULT_PLAN.map((i) => (i.kind === 'bedtime' ? { ...i, minute: 15 } : i)) });
+  const late = plan({ items: REMINDING.map((i) => (i.kind === 'bedtime' ? { ...i, minute: 15 } : i)) });
   const r = today(late).find((x) => x.kind === 'bedtime');
   assert.equal(r.at.getDate(), 24);
 });
 
 test('the starting list ties itself to your supplements once', () => {
-  const items = DEFAULT_BEDTIME.map((i) => ({ ...i }));
+  const items = LIST.map((i) => ({ ...i, supplement_id: null }));
   const mine = [
     { id: 'old', name: 'Vitamin C', is_active: false },
-    { id: 'd3', name: 'Suncell 5000 (Vitamin D3)', is_active: true },
-    { id: 'fish', name: 'Normega 1000 (Fish oil)', is_active: true },
+    { id: 'd3', name: 'Sunny 5000 (Vitamin D3)', is_active: true },
+    { id: 'fish', name: 'Marine 1000 (Fish oil)', is_active: true },
   ];
   linkSupplements(items, mine);
   assert.equal(items[1].supplement_id, 'd3');
   assert.equal(mine[2].remind_after, 'dinner');
-  assert.equal(DEFAULT_BEDTIME[1].supplement_id, null);
+  // The list everyone starts with has nothing personal on it.
+  assert.deepEqual(DEFAULT_BEDTIME.map((i) => i.id), ['bedtime-flame']);
 });
 
 test('names read well', () => {
-  assert.equal(shortName('Normega 1000 (Fish oil)'), 'Fish oil');
+  assert.equal(shortName('Marine 1000 (Fish oil)'), 'Fish oil');
   assert.equal(shortName('Zinc (15 mg)'), 'Zinc (15 mg)');
   assert.equal(listText(['A', 'B', 'C']), 'A, B and C');
 });

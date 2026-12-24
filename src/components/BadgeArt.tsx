@@ -14,7 +14,7 @@ export function badgeCount({ have, need, unit }: Badge): string {
 // The badge itself: dimmed until earned, and an icon if it has no picture.
 export function BadgeArt({ badge, size }: { badge: Badge; size: number }) {
   const got = isEarned(badge);
-  const art = badgeArt(badge.id);
+  const art = badgeArt(badge.id, size);
   const icon = GROUP_ICON[badge.group];
   const box = { width: size, height: size };
   if (art) {

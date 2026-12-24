@@ -6,6 +6,7 @@ import { useLatestWeight, useProfile, type Profile } from './profile';
 import { useActiveRoutine, type Routine } from './routine';
 import { newKey } from './splits';
 import type { ActivityLevel, GoalType, Sex } from './targets';
+import { asUnit } from './units';
 
 // Going through setup again after it was finished. While this is on, the root
 // layout lets the onboarding screens open over the app; turning it off closes
@@ -38,6 +39,7 @@ export function savedDraft(p: Profile, weightKg: number | null, routine: Routine
     dateOfBirth: p.date_of_birth ?? '',
     heightCm: text(p.height_cm),
     goalType: p.goal_type as GoalType | null,
+    unit: asUnit(p.weight_unit),
     weightKg: text(weightKg),
     targetWeightKg: text(p.target_weight_kg),
     targetDate: p.target_date && p.target_date > today ? p.target_date : '',

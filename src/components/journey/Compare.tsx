@@ -5,6 +5,8 @@ import { daysBetween, shortDate } from '../../lib/dates';
 import { selection } from '../../lib/haptics';
 import { defaultPair, signed, timeSpan, type JourneyEntry } from '../../lib/journey';
 import { accent, functional, radius, spacing } from '../../lib/theme';
+import { bodyWeight, fromKg, type Unit } from '../../lib/units';
+import { useUnit } from '../../lib/useUnit';
 import { Panel } from '../Panel';
 import { SectionTitle } from '../SectionTitle';
 import { Photo } from './Photo';
@@ -19,6 +21,7 @@ export function Compare({ entries }: { entries: JourneyEntry[] }) {
   const [picked, setPicked] = useState<Record<Side, string | null>>({ before: null, after: null });
   const [side, setSide] = useState<Side>('before');
 
+  const unit = useUnit();
   const pair = defaultPair(entries);
   if (!pair) return null;
   const pictured = entries.filter((e) => e.photos.length > 0);
@@ -29,7 +32,7 @@ export function Compare({ entries }: { entries: JourneyEntry[] }) {
   const choosable = pictured.length > 2;
 
   const changes = [
-    from.kg !== null && to.kg !== null ? { label: 'Weight', value: signed(to.kg - from.kg, 'kg') } : null,
+    from.kg !== null && to.kg !== null ? { label: 'Weight', value: signed(fromKg(to.kg - from.kg, unit), unit) } : null,
     from.waist_cm !== null && to.waist_cm !== null ? { label: 'Waist', value: signed(to.waist_cm - from.waist_cm, 'cm') } : null,
     { label: 'Time', value: timeSpan(daysBetween(from.day, to.day)) },
   ].filter((c) => c !== null);
@@ -56,7 +59,7 @@ export function Compare({ entries }: { entries: JourneyEntry[] }) {
             >
               <Photo name={entry.photos[0]} style={[styles.big, on && styles.bigOn]} />
               <Text style={styles.date}>{monthYear(entry.day)}</Text>
-              <Text style={styles.measures}>{measures(entry) || ' '}</Text>
+              <Text style={styles.measures}>{measures(entry, unit) || ' '}</Text>
             </Pressable>
           );
         })}
@@ -102,9 +105,9 @@ export function Compare({ entries }: { entries: JourneyEntry[] }) {
 }
 
 // "94.0 kg, waist 98 cm"
-export function measures(entry: Pick<JourneyEntry, 'kg' | 'waist_cm'>): string {
+export function measures(entry: Pick<JourneyEntry, 'kg' | 'waist_cm'>, unit: Unit): string {
   const parts = [];
-  if (entry.kg !== null) parts.push(`${entry.kg.toFixed(1)} kg`);
+  if (entry.kg !== null) parts.push(`${bodyWeight(entry.kg, unit)} ${unit}`);
   if (entry.waist_cm !== null) parts.push(`waist ${Number(entry.waist_cm.toFixed(1))} cm`);
   return parts.join(', ');
 }

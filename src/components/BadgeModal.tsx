@@ -7,7 +7,7 @@ import { todayKey } from '../lib/data';
 import { badgeProgress, isEarned, type Badge } from '../lib/badges';
 import { daysBetween, longDate } from '../lib/dates';
 import { accent, functional, radius, spacing } from '../lib/theme';
-import { useBadges, useEarnedOn } from '../lib/useBadges';
+import { useBadges } from '../lib/useBadges';
 import { BadgeArt, badgeCount } from './BadgeArt';
 import { Display } from './Display';
 import { ProgressBar } from './ProgressBar';
@@ -21,7 +21,7 @@ const daysAgoText = (days: number) => (days === 0 ? 'Today' : days === 1 ? 'Yest
 export function BadgeModal({ badge, onClose }: { badge: Badge; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const got = isEarned(badge);
-  const day = useEarnedOn(badge.id);
+  const day = badge.earnedOn;
   const group = useBadges().filter((b) => b.group === badge.group);
   const next = got ? group.find((b) => !isEarned(b)) : undefined;
 

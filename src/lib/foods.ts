@@ -4,7 +4,8 @@ import { useMemo } from 'react';
 import catalog from '../data/food-catalog.json';
 import { todayKey } from './data';
 import { groupFor, nutrients, type Food, type FoodGroup } from './foodSearch';
-import { cleanLog, slotOfLog, type FoodLog, type MealSlot } from './meals';
+import { cleanLog, repeatsFor, slotOfLog, type FoodLog, type MealSlot } from './meals';
+import { daysAgo } from './stats';
 import { supabase } from './supabase';
 
 // Foods, and logging them to a meal. The built-in list is bundled with the app
@@ -205,6 +206,24 @@ export function useRecentFoods(limit = 6): Record<MealSlot, NewFoodLog[]> | unde
       }
       return recent;
     },
+  }).data;
+}
+
+// Yesterday's version of a meal and your usual one, to log again in one tap.
+export function useRepeats(slot: MealSlot) {
+  const today = todayKey();
+  return useQuery({
+    queryKey: ['foodLogs', 'repeats', today],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('food_logs')
+        .select(`${LOG_COLUMNS}, logged_on`)
+        .gte('logged_on', daysAgo(today, 30))
+        .order('logged_at', { ascending: true });
+      if (error) throw error;
+      return data.map((row) => ({ ...cleanLog(row), logged_on: row.logged_on }));
+    },
+    select: (rows) => repeatsFor(rows, slot, today).map((r) => ({ kind: r.kind, foods: r.foods.map(copyOf) })),
   }).data;
 }
 

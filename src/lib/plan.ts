@@ -34,6 +34,9 @@ export interface PlanEntry {
   checklist: { done: number; total: number } | null; // how far the bedtime list is
 }
 
+// The three that remind you from the start. Everything else can be switched on.
+export const STARTING_REMINDERS = ['plan-gym', 'plan-dinner', 'plan-before-bed'];
+
 // Where everyone starts. Fixed ids, so the list is the same until it is edited.
 export const DEFAULT_PLAN: PlanItem[] = (
   [
@@ -53,7 +56,7 @@ export const DEFAULT_PLAN: PlanItem[] = (
   kind,
   minute: hour * 60 + minute,
   weekdays: null,
-  remind: true,
+  remind: STARTING_REMINDERS.includes(`plan-${id}`),
 }));
 
 export interface Plan {
@@ -141,9 +144,10 @@ export interface Reminder {
   at: Date;
   title: string;
   body: string;
-  kind: PlanKind | 'review';
+  kind: PlanKind | 'review' | 'comeback';
   slot?: MealSlot; // the meal to open
   day: string; // the day it is about, which a late review can outlast
+  weekly?: boolean; // comes back every week until the app is opened
 }
 
 export const REMINDER_PREFIX = 'plan:';
@@ -309,6 +313,25 @@ export function upcomingReminders(
     }
   }
   return reminders.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, limit);
+}
+
+const COME_BACK_DAYS = 6;
+const COME_BACK_HOUR = 18;
+
+// For when you stay away: the other reminders run out after a week, this one
+// repeats and takes a single place. Opening the app moves it on, so it is never
+// seen by anyone who comes every few days.
+export function comeBackReminder(now: Date): Reminder {
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + COME_BACK_DAYS, COME_BACK_HOUR);
+  return {
+    id: `${REMINDER_PREFIX}comeback:${at.getDay()}`,
+    at,
+    title: 'Your plan is still here',
+    body: 'One workout or one meal logged is enough to pick it up again.',
+    kind: 'comeback',
+    day: dateKey(at),
+    weekly: true,
+  };
 }
 
 // A later time today that never runs over into tomorrow.

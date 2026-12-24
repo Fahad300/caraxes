@@ -6,11 +6,15 @@ const PREFIX = 'caraxes:photo:';
 
 export const photoUri = (name: string) => localStorage.getItem(PREFIX + name) ?? '';
 
+export async function storePhoto(name: string, jpeg: string) {
+  localStorage.setItem(PREFIX + name, `data:image/jpeg;base64,${jpeg}`);
+}
+
 export async function keepPhoto(uri: string): Promise<string> {
   const image = await ImageManipulator.manipulate(uri).resize({ width: 700 }).renderAsync();
   const { base64 } = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
   const name = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.jpg`;
-  localStorage.setItem(PREFIX + name, `data:image/jpeg;base64,${base64?.replace(/^data:[^,]*,/, '')}`);
+  await storePhoto(name, base64?.replace(/^data:[^,]*,/, '') ?? '');
   return name;
 }
 

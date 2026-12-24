@@ -2,6 +2,7 @@
 // the score that follows. Pure, tested in scripts/trainer.test.mjs.
 import { dayScore, type DayBasis, type DayLog, type DayScore, type LiftSet, type PlannedDay } from '../score';
 import { daysAgo } from '../stats';
+import type { Unit } from '../units';
 
 export interface RoutineEntry {
   id: string; // the exercise's place in the routine
@@ -28,6 +29,7 @@ export interface TrainerProfile {
   proteinLowG: number | null;
   proteinHighG: number | null;
   waterMl: number | null;
+  unit?: Unit; // what they read weights in; the logs are in kg
 }
 
 export interface TrainerData {
@@ -40,6 +42,7 @@ export interface TrainerData {
   supplements: { id: string; name: string; dose: string | null; timing: string | null }[];
   supplementLogs: { id: string; day: string }[];
   kept: Record<string, DayBasis>;
+  leanDays?: string[]; // busy days, scored on the essentials only
   routine: RoutineDayInfo[];
   profile: TrainerProfile;
 }
@@ -58,17 +61,28 @@ const planned = (day: RoutineDayInfo | undefined): PlannedDay | null =>
       }
     : null;
 
-export function basisFor(data: TrainerData, day: string): DayBasis {
-  return (
-    data.kept[day] ?? {
-      scheduled: planned(data.routine.find((d) => d.weekday === weekdayOf(day))),
-      proteinG: data.profile.proteinLowG,
-      kcal: data.profile.kcal,
-      waterMl: data.profile.waterMl,
-      supplements: data.supplements.length,
-    }
-  );
-}
+// What a day is measured against, in the form that is kept.
+export const plainBasis = (data: TrainerData, day: string): DayBasis =>
+  data.kept[day] ?? {
+    scheduled: planned(data.routine.find((d) => d.weekday === weekdayOf(day))),
+    proteinG: data.profile.proteinLowG,
+    kcal: data.profile.kcal,
+    waterMl: data.profile.waterMl,
+    supplements: data.supplements.length,
+  };
+
+export const basisFor = (data: TrainerData, day: string): DayBasis =>
+  data.leanDays?.includes(day) ? { ...plainBasis(data, day), lean: true } : plainBasis(data, day);
+
+export const daysWithLogs = (data: TrainerData): string[] => {
+  const used = new Set(data.sets.map((s) => s.sessionId));
+  return [
+    ...new Set([
+      ...[...data.foods, ...data.water, ...data.sleep, ...data.weights, ...data.supplementLogs].map((r) => r.day),
+      ...data.sessions.filter((s) => used.has(s.id)).map((s) => s.day),
+    ]),
+  ].sort();
+};
 
 const SESSIONS_BACK = 3;
 
@@ -107,6 +121,7 @@ export function dayLog(data: TrainerData, day: string): DayLog {
     kcal: counted.length ? counted.reduce((sum, f) => sum + (f.kcal ?? 0), 0) : null,
     waterMl: data.water.filter((w) => w.day === day).reduce((sum, w) => sum + w.ml, 0),
     sleepMinutes: data.sleep.find((s) => s.day === day)?.minutes ?? null,
+    weighedIn: data.weights.some((w) => w.day === day),
     supplementsTaken: data.supplementLogs.filter((s) => s.day === day).length,
   };
 }
