@@ -182,7 +182,10 @@ in `scripts/*.test.mjs` (`npm test`). XP, ranks and records are derived from the
 logs, so undoing a set takes back what it earned.
 
 - Finishing the planned sets pays, so extra sets earn nothing.
-- A badge is kept from the day it is earned (`useBadges.ts`).
+- A badge is kept from the day it is earned (`useBadges.ts`) and comes up over
+  whatever is on screen, with a sound (`BadgeParty`), a few seconds after the log
+  that earned it. Several come one after the other. Badges found in old logs stay
+  quiet. The sound mixes with music and respects the silent switch.
 - A past day is measured against the targets it had then.
 - One missed day in seven doesn't end a streak. It isn't counted either.
 - On a busy day only the workout, protein and the weigh-in count for the score.

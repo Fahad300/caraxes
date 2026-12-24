@@ -1,17 +1,13 @@
 import { usePathname } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Image, Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
-import { FullWindowOverlay } from 'react-native-screens';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Image, Keyboard, StyleSheet, Text, View } from 'react-native';
 
 import { left, returned, unlock, useLockState } from '../lib/appLock';
 import { recordError } from '../lib/errorLog';
 import { functional, spacing } from '../lib/theme';
+import { AboveAll } from './AboveAll';
 import { Button } from './Button';
 import { Display } from './Display';
-
-// Above everything, sheets and full screen workouts included.
-const Above = ({ children }: { children: ReactNode }) =>
-  Platform.OS === 'ios' ? <FullWindowOverlay>{children}</FullWindowOverlay> : <View style={StyleSheet.absoluteFill}>{children}</View>;
 
 // Covers the app until the iPhone says it is you. Off unless you turn it on
 // under Privacy.
@@ -51,7 +47,7 @@ export function AppLock() {
 
   if (state === 'open') return null;
   return (
-    <Above>
+    <AboveAll>
       <View style={styles.screen} accessibilityViewIsModal>
         <Image source={require('../../assets/art/dragon-mark.png')} style={styles.mark} accessibilityIgnoresInvertColors />
         {state === 'locked' ? (
@@ -66,7 +62,7 @@ export function AppLock() {
           </>
         ) : null}
       </View>
-    </Above>
+    </AboveAll>
   );
 }
 

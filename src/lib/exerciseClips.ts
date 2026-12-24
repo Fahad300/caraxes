@@ -2,7 +2,7 @@
 // https://github.com/namnq/workout-free-videos (CC0, so free to use anywhere).
 // They are AI-made, so an exercise is only listed here after its clip was
 // checked against the catalog's own steps: same movement, same equipment.
-// Everything else keeps its two pictures. Tested in scripts/clips.test.mjs.
+// Some others have a YouTube video (youtube.ts), the rest their two pictures. Tested in scripts/clips.test.mjs.
 
 // Fixed to one version, so a clip never changes or moves under the app.
 const BASE = 'https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.2.0/media/video/';
@@ -103,7 +103,9 @@ export const CLIPS: Record<string, string> = {
   Rowing_Stationary: 'concept-2-rowing-machine',
 };
 
+export const fileUrl = (file: string) => `${BASE}${file}.mp4`;
+
 export function clipUrl(catalogId: string | null | undefined): string | null {
   const file = catalogId ? CLIPS[catalogId] : undefined;
-  return file ? `${BASE}${file}.mp4` : null;
+  return file ? fileUrl(file) : null;
 }

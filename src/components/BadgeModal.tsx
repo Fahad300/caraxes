@@ -5,10 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { todayKey } from '../lib/data';
 import { badgeProgress, isEarned, type Badge } from '../lib/badges';
+import { celebrate } from '../lib/badgeParty';
 import { daysBetween, longDate } from '../lib/dates';
 import { accent, functional, radius, spacing } from '../lib/theme';
 import { useBadges } from '../lib/useBadges';
 import { BadgeArt, badgeCount } from './BadgeArt';
+import { Button } from './Button';
 import { Display } from './Display';
 import { ProgressBar } from './ProgressBar';
 
@@ -24,6 +26,11 @@ export function BadgeModal({ badge, onClose }: { badge: Badge; onClose: () => vo
   const day = badge.earnedOn;
   const group = useBadges().filter((b) => b.group === badge.group);
   const next = got ? group.find((b) => !isEarned(b)) : undefined;
+
+  function again() {
+    onClose();
+    celebrate([badge.id]);
+  }
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose} presentationStyle="pageSheet">
@@ -51,6 +58,7 @@ export function BadgeModal({ badge, onClose }: { badge: Badge; onClose: () => vo
                 </>
               ) : null}
               <Fact label={badge.unit === '%' ? 'Progress' : 'You are at'} value={reached(badge)} />
+              <Button label="Celebrate again" variant="secondary" onPress={again} />
             </View>
           ) : (
             <View style={styles.panel}>

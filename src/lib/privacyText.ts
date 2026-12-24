@@ -19,7 +19,7 @@ export const PRIVACY: { title: string; text: string }[] = [
   },
   {
     title: 'Other connections',
-    text: 'Exercise pictures and videos, and the list of AI models, are downloaded from GitHub. Like any website, GitHub sees your internet address and which file was asked for, but nothing you logged.',
+    text: 'Exercise pictures and most videos, and the list of AI models, are downloaded from GitHub and the jsDelivr network. A few videos play from YouTube, in its own player and its less tracking mode. Like any website, they see your internet address, which app is asking and which file or video was asked for, but nothing you logged.',
   },
   {
     title: 'Backups',

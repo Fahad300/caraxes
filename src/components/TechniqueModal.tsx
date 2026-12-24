@@ -31,7 +31,7 @@ export function TechniqueModal({ exerciseId, name, onClose }: Props) {
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}>
-          <ExerciseClip clip={meta.clip} images={meta.images} name={name} />
+          <ExerciseClip meta={meta} name={name} />
           <MuscleTags meta={meta} />
           <TechniqueSteps meta={meta} />
         </ScrollView>

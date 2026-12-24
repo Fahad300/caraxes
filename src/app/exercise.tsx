@@ -45,7 +45,7 @@ export default function ExerciseScreen() {
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + FLAME_ROOM }]}
     >
-      <ExerciseClip clip={meta.clip} images={meta.images} name={name} />
+      <ExerciseClip meta={meta} name={name} />
 
       <View style={styles.block}>
         <Display size={25} accessibilityRole="header">

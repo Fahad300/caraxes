@@ -9,6 +9,7 @@ import { Alert, Linking, Platform } from 'react-native';
 import { tap } from '../haptics';
 import { LISTEN_EVERY, LONGEST_RECORDING, hear } from './listening';
 import type { Recording } from './prompt';
+import { voiceInUse } from './voiceInUse';
 
 // Small files that are still clear: speech needs no more than this.
 const SPEECH: RecordingOptions = {
@@ -60,6 +61,7 @@ export function useVoice(onHeard: (recording: Recording) => void) {
 
   const move = useCallback((next: VoiceState) => {
     now.current = next;
+    voiceInUse.now = next !== 'off';
     if (mounted.current) setState(next);
   }, []);
 

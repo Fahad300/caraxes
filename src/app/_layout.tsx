@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLock } from '../components/AppLock';
+import { BadgeParty } from '../components/BadgeParty';
 import { Button } from '../components/Button';
 import { DataProblem } from '../components/DataProblem';
 import { RecoveryNotice } from '../components/RecoveryNotice';
@@ -167,6 +168,7 @@ function RootNavigator() {
       {onboarded ? <BadgeKeeper /> : null}
       {onboarded ? <TechniqueKeeper /> : null}
       {onboarded ? <FloatingFlame /> : null}
+      {onboarded ? <BadgeParty /> : null}
       <SaveNotice floating />
       <RecoveryNotice />
     </>

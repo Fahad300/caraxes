@@ -78,3 +78,22 @@ test('a badge is dated to the day it was completed, not to later logs', () => {
   const weights = [97, 91, 96].map((kg, i) => ({ dateKey: day(i), kg }));
   assert.equal(on('goal-half', { weights }), day(1));
 });
+
+test('new badges wait in line, each once, and only fresh ones', async () => {
+  const shown = [];
+  const react = `export const useSyncExternalStore = (_, read) => read();`;
+  registerHooks({
+    resolve: (specifier, context, next) =>
+      specifier === 'react' ? { url: `data:text/javascript,${encodeURIComponent(react)}`, shortCircuit: true } : next(specifier, context),
+  });
+  const party = await import('../src/lib/badgeParty.ts');
+  party.celebrate(['water-1', 'perfect-1']);
+  party.celebrate(['water-1', 'hundred']);
+  while (party.useParty().length) {
+    shown.push(party.useParty()[0]);
+    party.partyDone();
+  }
+  assert.deepEqual(shown, ['water-1', 'perfect-1', 'hundred']);
+  assert.equal(party.isFresh('2026-12-24', '2026-12-25'), true); // logged just before midnight
+  assert.equal(party.isFresh('2026-12-20', '2026-12-25'), false);
+});

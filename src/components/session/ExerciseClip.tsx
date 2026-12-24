@@ -1,26 +1,45 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEvent } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { ExerciseMeta } from '../../lib/exerciseMeta';
 import { selection } from '../../lib/haptics';
 import { localMedia } from '../../lib/mediaFiles';
 import { useMotion } from '../../lib/motion';
 import { functional, radius, spacing } from '../../lib/theme';
+import { searchUrl, type YouTubeVideo } from '../../lib/youtube';
+import { Button } from '../Button';
 import { ExerciseHero } from './ExerciseHero';
+import { YouTubeClip } from './YouTubeClip';
 
 interface Props {
-  clip: string | null; // from exerciseMeta()
-  images: string[]; // start and finish, for when there is no clip
+  meta: Pick<ExerciseMeta, 'clip' | 'youtube' | 'images'>;
   name: string;
 }
 
-// How the movement looks: a short silent loop where there is one, otherwise the
-// start and finish pictures.
-export function ExerciseClip({ clip, images, name }: Props) {
-  if (!clip) return <ExerciseHero key={name} images={images} name={name} playing />;
-  return <Loop key={clip} uri={clip} images={images} name={name} />;
+// How the movement looks: a short silent loop where there is one, otherwise a
+// video on YouTube, otherwise the start and finish pictures.
+export function ExerciseClip({ meta: { clip, youtube, images }, name }: Props) {
+  if (clip) return <Loop key={clip} uri={clip} images={images} name={name} />;
+  if (youtube) return <FromYouTube key={youtube.id} video={youtube} images={images} name={name} />;
+  return <Pictures key={name} images={images} name={name} />;
+}
+
+function FromYouTube({ video, images, name }: { video: YouTubeVideo; images: string[]; name: string }) {
+  const [failed, setFailed] = useState(false);
+  const fail = useCallback(() => setFailed(true), []);
+  return failed ? <Pictures images={images} name={name} /> : <YouTubeClip video={video} name={name} onFailed={fail} />;
+}
+
+function Pictures({ images, name }: { images: string[]; name: string }) {
+  return (
+    <View style={styles.pictures}>
+      <ExerciseHero images={images} name={name} playing />
+      <Button label="Find a video on YouTube" variant="secondary" onPress={() => void Linking.openURL(searchUrl(name)).catch(() => {})} />
+    </View>
+  );
 }
 
 function Loop({ uri, images, name }: { uri: string; images: string[]; name: string }) {
@@ -83,6 +102,7 @@ function Loop({ uri, images, name }: { uri: string; images: string[]; name: stri
 }
 
 const styles = StyleSheet.create({
+  pictures: { gap: spacing.sm },
   wrap: { gap: spacing.xs },
   frame: {
     width: '100%',

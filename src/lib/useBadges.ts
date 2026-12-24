@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 
+import { celebrate, isFresh } from './badgeParty';
 import { badges, earnedOn, isEarned, withAwards } from './badges';
 import { useHistory } from './history';
 import { useProfile } from './profile';
@@ -36,10 +37,12 @@ export function useBadges() {
   return useMemo(() => withAwards(badges(history, targets), awards ?? {}), [history, targets, awards]);
 }
 
-// Long enough to take back a set logged by mistake before it counts.
-const SETTLE_MS = 8000;
+// Long enough to take back a slip before it counts, short enough that the badge
+// still belongs to what you just did.
+const SETTLE_MS = 3000;
 
-// Keeps every badge from the moment it is earned. Mounted once.
+// Keeps every badge from the moment it is earned, and brings it up on screen.
+// Mounted once.
 export function BadgeKeeper() {
   const queryClient = useQueryClient();
   const { history, isPending } = useHistory();
@@ -63,7 +66,9 @@ export function BadgeKeeper() {
         await supabase.from('profiles').update({ old_rewards: false }).eq('id', profileId);
         await queryClient.invalidateQueries({ queryKey: ['profile'] });
       }
-      if (rows.length) await queryClient.invalidateQueries({ queryKey: AWARDS });
+      if (!rows.length) return;
+      await queryClient.invalidateQueries({ queryKey: AWARDS });
+      if (!old) celebrate(rows.filter((r) => isFresh(r.earned_on)).map((r) => r.badge_id));
     }, old ? 0 : SETTLE_MS);
     return () => clearTimeout(timer);
   }, [history, isPending, targets, awards, old, profileId, queryClient]);
