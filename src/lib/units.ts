@@ -94,6 +94,8 @@ export function doubtAbout(set: { kg: number; reps: number }, bestKg: number, un
 }
 
 // ------------------------------------------------------------- body weight
+export const WEIGHT_KG = [30, 300] as const;
+
 // "between 30 and 300 kg", for messages about a weight that can't be right.
 export const rangeText = ([low, high]: readonly [number, number], unit: Unit) =>
   `between ${Math.ceil(fromKg(low, unit))} and ${Math.floor(fromKg(high, unit))} ${unit}`;

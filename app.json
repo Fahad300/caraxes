@@ -33,7 +33,13 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": false
+          "faceIDPermission": "Caraxes uses Face ID to open the app, if you turn on the lock."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Caraxes uses Face ID to open the app, if you turn on the lock."
         }
       ],
       [

@@ -82,6 +82,13 @@ and "functional" palettes. Tokens live in `src/lib/theme.ts`.
 - The backup (`src/lib/backup/`) is one file with every row and photo, never the
   key. It can be restored from Your data, from Welcome and from the damage
   screen. `scripts/store.test.mjs` and `backup.test.mjs` hold these promises.
+- Apple Health comes in through the person's own Shortcut and the clipboard
+  (`src/lib/health.ts`): Sideloadly drops the Health permission from an app signed
+  with a free Apple ID, and Expo Go has none. It fills empty days only, and shows
+  what it found before saving. What can't be read is refused, never guessed.
+- The lock (`src/lib/appLock.ts`, `AppLock`) is off until turned on under Privacy
+  and lock. It covers everything, never asks during a workout, and opens by itself
+  if the iPhone has no passcode, so it can't shut anyone out.
 - Counts of use and the list of problems stay on the phone. Never count a food,
   a weight or a word of the chat.
 

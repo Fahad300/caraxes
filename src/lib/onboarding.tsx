@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { useAuth } from './auth';
 import type { SplitDay, SplitId } from './splits';
 import type { ActivityLevel, GoalType, Sex, TargetInputs } from './targets';
-import type { Unit } from './units';
+import { WEIGHT_KG, type Unit } from './units';
 
 // What the user has entered so far. Inputs are kept as strings (exactly what
 // is in the fields) and parsed only when validating or saving.
@@ -142,7 +142,7 @@ export function targetInputs(draft: Draft, today: string): TargetInputs | null {
 // Ranges match the database constraints in the profile migration.
 export const LIMITS = {
   heightCm: [120, 230],
-  weightKg: [30, 300],
+  weightKg: WEIGHT_KG,
   minAge: 16,
   maxAge: 90,
   sessionMinutes: [30, 180],

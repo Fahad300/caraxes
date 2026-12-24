@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { EntryRow } from '../components/EntryRow';
 import { PrimaryButton } from '../components/onboarding/PrimaryButton';
@@ -107,6 +109,7 @@ export default function SleepScreen() {
               disabled={loggedToday && pickedBed === null && pickedWake === null}
             />
           </Panel>
+          <Button label="Bring in from Apple Health" variant="secondary" onPress={() => router.push('/health')} />
 
           {logs.length > 0 ? <SectionTitle>Recent nights</SectionTitle> : null}
         </View>

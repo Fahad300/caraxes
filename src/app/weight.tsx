@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '../components/Button';
 import { LineChart } from '../components/Charts';
 import { EmptyState } from '../components/EmptyState';
 import { EntryRow } from '../components/EntryRow';
@@ -125,6 +127,7 @@ export default function WeightScreen() {
               disabled={loggedToday && picked === null}
             />
           </Panel>
+          <Button label="Bring in from Apple Health" variant="secondary" onPress={() => router.push('/health')} />
 
           {points.length > 0 ? (
             <Panel style={styles.card}>

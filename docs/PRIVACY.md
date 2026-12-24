@@ -14,6 +14,10 @@ Your name if you give one, sex, date of birth, height, goal and targets; your wo
 
 The Flame is Google’s Gemini, used with your own key. With each question, note or review the app sends Google your goal, target weight and date, your logs, routine, foods and saved meals, and your message or recording. Never your name, date of birth, height or photos. On Google’s free tier, Google may use what is sent to improve its products and people there may read it. It is off until you agree, only for people of 18 and over, and you can stop it in its settings at any time.
 
+## Apple Health
+
+Sleep and weight come in only when you run your own Shortcut and tap Add. The Shortcut leaves them on the clipboard, the app reads them from there and clears it once they are saved. The app never writes to Apple Health.
+
 ## Other connections
 
 Exercise pictures and videos, and the list of AI models, are downloaded from GitHub. Like any website, GitHub sees your internet address and which file was asked for, but nothing you logged.

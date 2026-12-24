@@ -33,8 +33,9 @@ const LINKS: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () 
   { label: 'Go through setup again', icon: 'refresh-outline', onPress: () => setSetupOpen(true) },
   { label: 'Supplements', icon: 'medkit-outline', onPress: open('/supplements') },
   { label: 'Before bed', icon: 'bed-outline', onPress: open('/bedtime') },
+  { label: 'Apple Health', icon: 'heart-outline', onPress: open('/health') },
   { label: 'Your data and backup', icon: 'download-outline', onPress: open('/your-data') },
-  { label: 'Privacy', icon: 'lock-closed-outline', onPress: open('/privacy') },
+  { label: 'Privacy and lock', icon: 'lock-closed-outline', onPress: open('/privacy') },
   { label: 'Erase data', icon: 'trash-outline', onPress: open('/delete-account') },
 ];
 

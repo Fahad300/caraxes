@@ -8,6 +8,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AppLock } from '../components/AppLock';
 import { Button } from '../components/Button';
 import { DataProblem } from '../components/DataProblem';
 import { RecoveryNotice } from '../components/RecoveryNotice';
@@ -57,6 +58,7 @@ export default function RootLayout() {
           <SafeAreaProvider>
             <StatusBar style="light" />
             <RootNavigator />
+            <AppLock />
           </SafeAreaProvider>
         </AuthProvider>
       </QueryClientProvider>
@@ -144,9 +146,10 @@ function RootNavigator() {
           <Stack.Screen name="journey/index" options={{ title: 'Your journey' }} />
           <Stack.Screen name="journey/entry" options={{ title: 'Journey entry' }} />
           <Stack.Screen name="sleep" options={{ title: 'Sleep' }} />
+          <Stack.Screen name="health" options={{ title: 'Apple Health' }} />
           <Stack.Screen name="profile" options={{ title: 'Details and targets' }} />
           <Stack.Screen name="your-data" options={{ title: 'Your data' }} />
-          <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
+          <Stack.Screen name="privacy" options={{ title: 'Privacy and lock' }} />
           <Stack.Screen name="delete-account" options={{ title: 'Erase data' }} />
         </Stack.Protected>
 

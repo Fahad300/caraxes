@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from './auth';
+import { forgetLock } from './appLock';
 import type { Database, Json } from './database.types';
 import { forgetMedia } from './mediaFiles';
 import { clearOnboardingDraft } from './onboarding';
@@ -109,6 +110,7 @@ export function useDeleteAccount() {
       forgetMedia();
 
       try {
+        forgetLock();
         localStorage.removeItem(`caraxes:seeded:${userId}`);
         localStorage.removeItem('caraxes:last-backup');
       } catch {

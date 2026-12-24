@@ -1,4 +1,7 @@
+import { localDateKey } from './dates';
 import { WEEKDAY_SHORT, type RoutineDay } from './routine';
+
+export { localDateKey };
 
 export interface WeekDay {
   key: string; // routine day id
@@ -9,14 +12,6 @@ export interface WeekDay {
   dateNumber: number;
   plannedSets: number;
   isToday: boolean;
-}
-
-// Local calendar date (YYYY-MM-DD), not the UTC date from toISOString(): days
-// (and the week strip) have to roll over at the user's midnight.
-export function localDateKey(d: Date): string {
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${month}-${day}`;
 }
 
 function mondayOf(now: Date): Date {
