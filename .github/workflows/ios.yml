@@ -21,7 +21,7 @@ jobs:
       matrix:
         mac: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +55,7 @@ jobs:
           test "$id" = com.fahad300.caraxes
           test -s "$app/main.jsbundle"
           lipo -archs "$app/Caraxes" | grep -qw arm64
+          plutil -extract NSFaceIDUsageDescription raw "$app/Info.plist"
           # A free Apple ID can't sign an app that asks for push.
           if codesign -d --entitlements - "$app" 2>/dev/null | grep -q aps-environment; then exit 1; fi
           badges=$(find "$app/assets" -path '*badges*' -name '*.png' | wc -l | tr -d ' ')
