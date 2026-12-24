@@ -11,9 +11,10 @@ import { supabase } from './supabase';
 // (docs/FOODS.md says where its numbers come from) and never saved with your
 // data; only the foods you make yourself are.
 
-const BUILT_IN: Food[] = (catalog as (Omit<Food, 'own' | 'estimate'> & { estimate?: boolean })[]).map((f) => ({
+const BUILT_IN: Food[] = (catalog as (Omit<Food, 'own' | 'basic' | 'estimate'> & { basic?: boolean; estimate?: boolean })[]).map((f) => ({
   ...f,
   own: false,
+  basic: f.basic ?? false,
   estimate: f.estimate ?? false,
 }));
 
@@ -47,6 +48,7 @@ function toFood(row: {
     serving_g: row.serving_g,
     serving_label: row.serving_label,
     own: true,
+    basic: false,
     estimate: false,
   };
 }

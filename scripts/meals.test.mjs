@@ -80,7 +80,7 @@ test('totals say when some numbers are missing', () => {
 
 // ------------------------------------------------------------------- search
 const foods = JSON.parse(readFileSync(new URL('../src/data/food-catalog.json', import.meta.url), 'utf8')).map((f) => ({
-  own: false, estimate: false, ...f,
+  own: false, basic: false, estimate: false, ...f,
 }));
 const names = (query, group = 'all', list = foods) => searchFoods(list, query, group).map((f) => f.name);
 
@@ -98,6 +98,21 @@ test('groups narrow the list, and your own foods come first', () => {
   assert.ok(!names('', 'protein').includes('White rice, cooked'));
   const mine = { ...foods[0], id: 'mine', name: 'Zinger egg', search: '', own: true };
   assert.equal(names('egg', 'all', [...foods, mine])[0], 'Zinger egg');
+});
+
+test('everyday foods come first, before and after typing', () => {
+  assert.deepEqual(names('').slice(0, 4), ['Egg, boiled', 'Egg, fried', 'Omelette, plain', 'Chicken curry']);
+  const top = { egg: 'Egg, boiled', chicken: 'Chicken curry', rice: 'White rice, cooked', fish: 'Fish curry', curry: 'Chicken curry', cappuccino: 'Cappuccino, no sugar' };
+  for (const [typed, first] of Object.entries(top)) assert.equal(names(typed)[0], first, typed);
+  for (const g of FOOD_GROUPS) assert.ok(searchFoods(foods, '', g).slice(0, 5).every((f) => f.basic), g);
+});
+
+test('misspellings still find the food, without noise when the spelling is right', () => {
+  const slips = { cappachino: 'Cappuccino, no sugar', capuccino: 'Cappuccino, no sugar', cappucino: 'Cappuccino, no sugar', chiken: 'Chicken curry', chikcen: 'Chicken curry', 'chiken bryani': 'Chicken biryani', tomatoe: 'Tomato', bananna: 'Banana', omlette: 'Omelette, plain', yoghurt: 'Yogurt, whole milk' };
+  for (const [typed, first] of Object.entries(slips)) assert.equal(names(typed)[0], first, typed);
+  assert.ok(names('fish').every((n) => /fish|salmon|tuna|tilapia|cod|carp|mackerel|sardines/i.test(n)));
+  assert.ok(names('rice').every((n) => !/rusk|raisin/i.test(n)));
+  assert.deepEqual(names('egx'), []);
 });
 
 test('every built-in food holds together', () => {

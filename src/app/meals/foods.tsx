@@ -177,7 +177,7 @@ function FoodRow({ food, open, onToggle, onEdit, children }: RowProps) {
       {open ? (
         <View style={styles.cardBody}>
           {children}
-          {food.estimate ? <Text style={styles.hint}>An average for a home-cooked dish. Yours may differ.</Text> : null}
+          {food.estimate ? <Text style={styles.hint}>These are average numbers. Yours may differ.</Text> : null}
           {food.own ? (
             <Pressable accessibilityRole="button" onPress={onEdit} style={styles.edit}>
               <Text style={styles.editText}>Edit this food</Text>
